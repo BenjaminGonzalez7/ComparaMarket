@@ -16,6 +16,17 @@ return Application::configure(basePath: dirname(__DIR__))
 
         /*
         |--------------------------------------------------------------------------
+        | Proxies de confianza
+        |--------------------------------------------------------------------------
+        |
+        | Railway funciona como proxy inverso. Con esta configuración Laravel
+        | reconoce correctamente que las peticiones externas utilizan HTTPS.
+        |
+        */
+        $middleware->trustProxies(at: '*');
+
+        /*
+        |--------------------------------------------------------------------------
         | Alias de middlewares
         |--------------------------------------------------------------------------
         |
