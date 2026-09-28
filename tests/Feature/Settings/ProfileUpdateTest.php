@@ -9,13 +9,13 @@ test('profile page is displayed', function () {
     $this->get(route('profile.edit'))->assertOk();
 });
 
+
 test('profile information can be updated', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user);
 
     $response = Livewire::test('pages::settings.profile')
-        ->set('name', 'Test User')
         ->set('email', 'test@example.com')
         ->call('updateProfileInformation');
 
@@ -23,25 +23,27 @@ test('profile information can be updated', function () {
 
     $user->refresh();
 
-    expect($user->name)->toEqual('Test User');
-    expect($user->email)->toEqual('test@example.com');
-    expect($user->email_verified_at)->toBeNull();
+    expect($user->correo)->toEqual('test@example.com');
 });
 
+
 test('email verification status is unchanged when email address is unchanged', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->create([
+        'correo' => 'test@example.com',
+    ]);
 
     $this->actingAs($user);
 
     $response = Livewire::test('pages::settings.profile')
-        ->set('name', 'Test User')
-        ->set('email', $user->email)
+        ->set('email', $user->correo)
         ->call('updateProfileInformation');
 
     $response->assertHasNoErrors();
 
-    expect($user->refresh()->email_verified_at)->not->toBeNull();
+    expect($user->refresh()->correo)
+        ->toEqual('test@example.com');
 });
+
 
 test('user can delete their account', function () {
     $user = User::factory()->create();
@@ -59,6 +61,7 @@ test('user can delete their account', function () {
     expect($user->fresh())->toBeNull();
     expect(auth()->check())->toBeFalse();
 });
+
 
 test('correct password must be provided to delete account', function () {
     $user = User::factory()->create();

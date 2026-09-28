@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Rol;
 use Laravel\Fortify\Features;
 
 beforeEach(function () {
@@ -13,9 +14,13 @@ test('registration screen can be rendered', function () {
 });
 
 test('new users can register', function () {
+
+    Rol::create([
+        'nombre' => 'usuario',
+    ]);
+
     $response = $this->post(route('register.store'), [
-        'name' => 'John Doe',
-        'email' => 'test@example.com',
+        'correo' => 'test@example.com',
         'password' => 'password',
         'password_confirmation' => 'password',
     ]);

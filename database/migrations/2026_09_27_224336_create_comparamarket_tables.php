@@ -2,8 +2,8 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
@@ -76,11 +76,13 @@ return new class extends Migration
                 ->on('sucursal');
         });
 
-        DB::statement(
-            'ALTER TABLE precio
-             ADD CONSTRAINT chk_precio_positivo
-             CHECK (valor > 0)'
-        );
+    if (DB::connection()->getDriverName() === 'mysql') {
+    DB::statement("
+        ALTER TABLE precio
+        ADD CONSTRAINT chk_precio_positivo
+        CHECK (valor > 0)
+    ");
+}
     }
 
     /**

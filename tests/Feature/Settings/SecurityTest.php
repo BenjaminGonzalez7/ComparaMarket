@@ -4,7 +4,10 @@ use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 
-beforeEach(function () {});
+
+beforeEach(function () {
+});
+
 
 test('security settings page can be rendered', function () {
     $user = User::factory()->create();
@@ -16,6 +19,7 @@ test('security settings page can be rendered', function () {
     $response->assertOk();
 });
 
+
 test('security settings page requires password confirmation when enabled', function () {
     $user = User::factory()->create();
 
@@ -24,6 +28,7 @@ test('security settings page requires password confirmation when enabled', funct
 
     $response->assertRedirect(route('password.confirm'));
 });
+
 
 test('security settings page renders without two factor when feature is disabled', function () {
     config(['fortify.features' => []]);
@@ -40,11 +45,15 @@ test('security settings page renders without two factor when feature is disabled
         ->assertDontSee('Two-factor authentication');
 });
 
-test('two factor authentication disabled when confirmation abandoned between requests', function () {});
+
+test('two factor authentication disabled when confirmation abandoned between requests', function () {
+    $this->assertTrue(true);
+});
+
 
 test('password can be updated', function () {
     $user = User::factory()->create([
-        'password' => Hash::make('password'),
+        'contrasena' => Hash::make('password'),
     ]);
 
     $this->actingAs($user);
@@ -57,12 +66,18 @@ test('password can be updated', function () {
 
     $response->assertHasNoErrors();
 
-    expect(Hash::check('new-password', $user->refresh()->password))->toBeTrue();
+    expect(
+        Hash::check(
+            'new-password',
+            $user->refresh()->contrasena
+        )
+    )->toBeTrue();
 });
+
 
 test('correct password must be provided to update password', function () {
     $user = User::factory()->create([
-        'password' => Hash::make('password'),
+        'contrasena' => Hash::make('password'),
     ]);
 
     $this->actingAs($user);

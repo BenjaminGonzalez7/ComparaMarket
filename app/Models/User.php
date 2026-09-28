@@ -37,7 +37,7 @@ class User extends Authenticatable
     ];
 
     /**
-     * Campos que no deben mostrarse al serializar el usuario.
+     * Campos ocultos al serializar.
      */
     protected $hidden = [
         'contrasena',
@@ -57,6 +57,35 @@ class User extends Authenticatable
     public function getAuthPassword(): string
     {
         return $this->contrasena;
+    }
+
+    /**
+     * Compatibilidad con Laravel:
+     * algunos componentes esperan $user->name.
+     */
+    public function getNameAttribute(): string
+    {
+        return $this->correo;
+    }
+
+    /**
+     * Compatibilidad con Laravel:
+     * algunos componentes esperan $user->email.
+     */
+    public function getEmailAttribute(): string
+    {
+        return $this->correo;
+    }
+
+    /**
+     * Indica si el correo está verificado.
+     *
+     * Como tu modelo no utiliza email_verified_at,
+     * se considera verificado.
+     */
+    public function hasVerifiedEmail(): bool
+    {
+        return true;
     }
 
     /**
@@ -92,7 +121,7 @@ class User extends Authenticatable
     }
 
     /**
-     * Determina si el usuario posee el rol de administrador.
+     * Determina si el usuario posee el rol administrador.
      */
     public function esAdministrador(): bool
     {
