@@ -1,0 +1,23 @@
+[
+  {
+    "_id": 1,
+    "nombre": "Lider Centro",
+    "direccion": "Av. Principal 123",
+    "comuna": "Santiago",
+    "activo": true
+  },
+  {
+    "_id": 2,
+    "nombre": "Jumbo Mall",
+    "direccion": "Av. Costanera 456",
+    "comuna": "Viña del Mar",
+    "activo": true
+  },
+  {
+    "_id": 3,
+    "nombre": "Santa Isabel Norte",
+    "direccion": "Calle Norte 789",
+    "comuna": "Quilpué",
+    "activo": true
+  }
+]

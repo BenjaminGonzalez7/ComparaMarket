@@ -1,0 +1,50 @@
+[
+  {
+    "_id": 1,
+    "codigo_barra": "780000000001",
+    "nombre": "Leche Entera 1L",
+    "marca": "Colun",
+    "descripcion": "Leche entera larga vida",
+    "activo": true,
+    "categoria": {
+      "_id": 1,
+      "nombre": "Lacteos"
+    }
+  },
+  {
+    "_id": 2,
+    "codigo_barra": "780000000002",
+    "nombre": "Bebida Cola 1.5L",
+    "marca": "Coca Cola",
+    "descripcion": "Bebida gaseosa",
+    "activo": true,
+    "categoria": {
+      "_id": 2,
+      "nombre": "Bebidas"
+    }
+  },
+  {
+    "_id": 3,
+    "codigo_barra": "780000000003",
+    "nombre": "Papas Fritas 150g",
+    "marca": "Lays",
+    "descripcion": "Snack salado",
+    "activo": true,
+    "categoria": {
+      "_id": 3,
+      "nombre": "Snacks"
+    }
+  },
+  {
+    "_id": 4,
+    "codigo_barra": "780000000004",
+    "nombre": "Arroz 1kg",
+    "marca": "Miraflores",
+    "descripcion": "Arroz blanco",
+    "activo": true,
+    "categoria": {
+      "_id": 4,
+      "nombre": "Abarrotes"
+    }
+  }
+]

@@ -1,0 +1,29 @@
+[
+  {
+    "_id": 1,
+    "correo": "prueba@comparamarket.cl",
+    "contrasena": "HASH",
+    "rol": {
+      "_id": 1,
+      "nombre": "usuario"
+    }
+  },
+  {
+    "_id": 2,
+    "correo": "admin@comparamarket.cl",
+    "contrasena": "HASH",
+    "rol": {
+      "_id": 2,
+      "nombre": "administrador"
+    }
+  },
+  {
+    "_id": 3,
+    "correo": "usuario2@comparamarket.cl",
+    "contrasena": "HASH",
+    "rol": {
+      "_id": 1,
+      "nombre": "usuario"
+    }
+  }
+]
