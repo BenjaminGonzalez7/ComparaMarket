@@ -2,68 +2,48 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use MongoDB\Laravel\Eloquent\Model;
 
 class Precio extends Model
 {
-    /**
-     * Tabla asociada al modelo.
-     */
-    protected $table = 'precio';
+    protected $connection = 'mongodb';
 
-    /**
-     * Clave primaria.
-     */
-    protected $primaryKey = 'id_precio';
+    protected $table = 'precios';
 
-    /**
-     * La tabla no posee created_at ni updated_at.
-     */
     public $timestamps = false;
 
-    /**
-     * Campos que pueden asignarse masivamente.
-     *
-     * No incluimos fecha_hora porque MySQL la genera
-     * automáticamente con CURRENT_TIMESTAMP.
-     */
+    protected $keyType = 'int';
+
+    public $incrementing = false;
+
     protected $fillable = [
+        '_id',
+        'producto_id',
+        'sucursal',
+        'usuario_id',
         'valor',
-        'id_usuario',
-        'id_producto',
-        'id_sucursal',
+        'fecha_hora',
     ];
 
-    /**
-     * Conversión automática de tipos.
-     */
     protected $casts = [
+        '_id' => 'integer',
+        'producto_id' => 'integer',
+        'usuario_id' => 'integer',
         'valor' => 'decimal:2',
         'fecha_hora' => 'datetime',
     ];
 
-    /**
-     * Usuario que registró este precio.
-     */
-    public function usuario(): BelongsTo
+    /*
+    |--------------------------------------------------------------------------
+    | Usuario que registró el precio
+    |--------------------------------------------------------------------------
+    */
+    public function usuario()
     {
-        return $this->belongsTo(User::class, 'id_usuario', 'id_usuario');
-    }
-
-    /**
-     * Producto al que pertenece este precio.
-     */
-    public function producto(): BelongsTo
-    {
-        return $this->belongsTo(Producto::class, 'id_producto', 'id_producto');
-    }
-
-    /**
-     * Sucursal donde se registró este precio.
-     */
-    public function sucursal(): BelongsTo
-    {
-        return $this->belongsTo(Sucursal::class, 'id_sucursal', 'id_sucursal');
+        return $this->belongsTo(
+            User::class,
+            'usuario_id',
+            'id'
+        );
     }
 }

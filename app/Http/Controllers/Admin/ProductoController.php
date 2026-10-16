@@ -3,10 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Categoria;
 use App\Models\Producto;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class ProductoController extends Controller
 {
@@ -18,8 +16,7 @@ class ProductoController extends Controller
     public function index()
     {
         // Mostramos productos activos e inactivos.
-        $productos = Producto::with('categoria')
-            ->orderBy('nombre')
+        $productos = Producto::orderBy('nombre')
             ->get();
 
         return view('admin.productos.index', [
@@ -35,11 +32,39 @@ class ProductoController extends Controller
     */
     public function create()
     {
-        $categorias = Categoria::orderBy('nombre')
-            ->get();
+        /*
+         * Las categorías están embebidas en MongoDB.
+         *
+         * Obtenemos las categorías existentes desde
+         * los documentos de productos.
+         */
+        $categorias = Producto::raw(function ($collection) {
+            return $collection->aggregate([
+                [
+                    '$match' => [
+                        'categoria._id' => [
+                            '$exists' => true,
+                        ],
+                    ],
+                ],
+                [
+                    '$group' => [
+                        '_id' => '$categoria._id',
+                        'nombre' => [
+                            '$first' => '$categoria.nombre',
+                        ],
+                    ],
+                ],
+                [
+                    '$sort' => [
+                        'nombre' => 1,
+                    ],
+                ],
+            ]);
+        });
 
         return view('admin.productos.create', [
-            'categorias' => $categorias,
+            'categorias' => collect($categorias),
         ]);
     }
 
@@ -56,7 +81,6 @@ class ProductoController extends Controller
                 'required',
                 'string',
                 'max:50',
-                'unique:producto,codigo_barra',
             ],
 
             'nombre' => [
@@ -80,14 +104,60 @@ class ProductoController extends Controller
             'id_categoria' => [
                 'required',
                 'integer',
-                'exists:categoria,id_categoria',
             ],
         ]);
 
-        // Todo producto nuevo comienza activo.
-        $datos['activo'] = true;
+        /*
+         * Verificamos que no exista otro producto
+         * con el mismo código de barras.
+         */
+        if (
+            Producto::where(
+                'codigo_barra',
+                $datos['codigo_barra']
+            )->exists()
+        ) {
+            return back()
+                ->withErrors([
+                    'codigo_barra' =>
+                        'El código de barras ya está registrado.',
+                ])
+                ->withInput();
+        }
 
-        Producto::create($datos);
+        /*
+         * Buscamos un producto que tenga la categoría
+         * seleccionada para obtener su nombre.
+         */
+        $productoCategoria = Producto::where(
+            'categoria._id',
+            (int) $datos['id_categoria']
+        )->first();
+
+        if (!$productoCategoria) {
+            return back()
+                ->withErrors([
+                    'id_categoria' =>
+                        'La categoría seleccionada no existe.',
+                ])
+                ->withInput();
+        }
+
+        /*
+         * Creamos el nuevo producto.
+         */
+        Producto::create([
+            'codigo_barra' => $datos['codigo_barra'],
+            'nombre' => $datos['nombre'],
+            'marca' => $datos['marca'] ?? null,
+            'descripcion' => $datos['descripcion'] ?? null,
+            'activo' => true,
+
+            'categoria' => [
+                '_id' => (int) $datos['id_categoria'],
+                'nombre' => $productoCategoria->categoria['nombre'],
+            ],
+        ]);
 
         return redirect()
             ->route('admin.productos.index')
@@ -107,12 +177,37 @@ class ProductoController extends Controller
     {
         $producto = Producto::findOrFail($id);
 
-        $categorias = Categoria::orderBy('nombre')
-            ->get();
+        /*
+         * Obtenemos las categorías existentes.
+         */
+        $categorias = Producto::raw(function ($collection) {
+            return $collection->aggregate([
+                [
+                    '$match' => [
+                        'categoria._id' => [
+                            '$exists' => true,
+                        ],
+                    ],
+                ],
+                [
+                    '$group' => [
+                        '_id' => '$categoria._id',
+                        'nombre' => [
+                            '$first' => '$categoria.nombre',
+                        ],
+                    ],
+                ],
+                [
+                    '$sort' => [
+                        'nombre' => 1,
+                    ],
+                ],
+            ]);
+        });
 
         return view('admin.productos.edit', [
             'producto' => $producto,
-            'categorias' => $categorias,
+            'categorias' => collect($categorias),
         ]);
     }
 
@@ -131,12 +226,6 @@ class ProductoController extends Controller
                 'required',
                 'string',
                 'max:50',
-
-                Rule::unique('producto', 'codigo_barra')
-                    ->ignore(
-                        $producto->id_producto,
-                        'id_producto'
-                    ),
             ],
 
             'nombre' => [
@@ -160,11 +249,60 @@ class ProductoController extends Controller
             'id_categoria' => [
                 'required',
                 'integer',
-                'exists:categoria,id_categoria',
             ],
         ]);
 
-        $producto->update($datos);
+        /*
+         * Verificamos que el código de barras
+         * no pertenezca a otro producto.
+         */
+        $otroProducto = Producto::where(
+            'codigo_barra',
+            $datos['codigo_barra']
+        )
+            ->where('_id', '!=', $producto->id)
+            ->first();
+
+        if ($otroProducto) {
+            return back()
+                ->withErrors([
+                    'codigo_barra' =>
+                        'El código de barras ya está registrado.',
+                ])
+                ->withInput();
+        }
+
+        /*
+         * Buscamos la categoría seleccionada.
+         */
+        $productoCategoria = Producto::where(
+            'categoria._id',
+            (int) $datos['id_categoria']
+        )->first();
+
+        if (!$productoCategoria) {
+            return back()
+                ->withErrors([
+                    'id_categoria' =>
+                        'La categoría seleccionada no existe.',
+                ])
+                ->withInput();
+        }
+
+        /*
+         * Actualizamos el producto.
+         */
+        $producto->update([
+            'codigo_barra' => $datos['codigo_barra'],
+            'nombre' => $datos['nombre'],
+            'marca' => $datos['marca'] ?? null,
+            'descripcion' => $datos['descripcion'] ?? null,
+
+            'categoria' => [
+                '_id' => (int) $datos['id_categoria'],
+                'nombre' => $productoCategoria->categoria['nombre'],
+            ],
+        ]);
 
         return redirect()
             ->route('admin.productos.index')
@@ -182,38 +320,16 @@ class ProductoController extends Controller
     */
     public function cambiarEstado($id)
     {
-        /*
-         * Buscamos el producto que el administrador
-         * desea activar o desactivar.
-         */
         $producto = Producto::findOrFail($id);
 
-        /*
-         * Invertimos su estado actual.
-         *
-         * true  -> false
-         * false -> true
-         */
         $producto->activo = !$producto->activo;
 
-        /*
-         * Guardamos el cambio en la base de datos.
-         */
         $producto->save();
 
-
-        /*
-         * Preparamos un mensaje dependiendo
-         * del nuevo estado.
-         */
         $mensaje = $producto->activo
             ? 'Producto activado correctamente.'
             : 'Producto desactivado correctamente.';
 
-
-        /*
-         * Regresamos al listado administrativo.
-         */
         return redirect()
             ->route('admin.productos.index')
             ->with('success', $mensaje);

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Producto;
 use App\Models\Sucursal;
+use App\Models\Precio;
 use Illuminate\Http\Request;
 
 class ProductoController extends Controller
@@ -17,8 +18,7 @@ class ProductoController extends Controller
     {
         $buscar = $request->input('buscar');
 
-        $productos = Producto::with('categoria')
-            ->where('activo', true)
+        $productos = Producto::where('activo', true)
             ->when($buscar, function ($query, $buscar) {
 
                 $query->where(function ($query) use ($buscar) {
@@ -47,18 +47,27 @@ class ProductoController extends Controller
     */
     public function show($id)
     {
-        $producto = Producto::with([
-            'categoria',
-            'precios.sucursal',
-        ])->findOrFail($id);
+        // El ID recibido desde la URL llega como string.
+        // En MongoDB nuestros _id son enteros.
+        $id = (int) $id;
 
+        $producto = Producto::findOrFail($id);
+
+        /*
+         * Obtenemos todos los precios registrados
+         * para este producto.
+         */
+        $precios = Precio::where('producto_id', $id)
+            ->get();
 
         /*
          * Obtenemos el precio más reciente
          * registrado en cada sucursal.
          */
-        $preciosVigentes = $producto->precios
-            ->groupBy('id_sucursal')
+        $preciosVigentes = $precios
+            ->groupBy(function ($precio) {
+                return $precio->sucursal['id'];
+            })
             ->map(function ($preciosSucursal) {
 
                 return $preciosSucursal
@@ -70,12 +79,10 @@ class ProductoController extends Controller
             })
             ->values();
 
-
         /*
          * Calculamos el menor precio vigente.
          */
         $menorPrecio = $preciosVigentes->min('valor');
-
 
         /*
          * Obtenemos las sucursales activas.
@@ -83,7 +90,6 @@ class ProductoController extends Controller
         $sucursales = Sucursal::where('activo', true)
             ->orderBy('nombre')
             ->get();
-
 
         return view('productos.show', [
             'producto' => $producto,
@@ -101,23 +107,20 @@ class ProductoController extends Controller
     */
     public function historial($id)
     {
-        $producto = Producto::with('categoria')
-            ->findOrFail($id);
+        // El ID recibido desde la URL llega como string.
+        // En MongoDB nuestros _id son enteros.
+        $id = (int) $id;
 
+        $producto = Producto::findOrFail($id);
 
         /*
          * Obtenemos todos los registros históricos
-         * del producto.
+         * del producto desde MongoDB.
          */
-        $historial = $producto->precios()
-            ->with([
-                'sucursal',
-                'usuario',
-            ])
+        $historial = Precio::where('producto_id', $id)
             ->orderByDesc('fecha_hora')
-            ->orderByDesc('id_precio')
+            ->orderByDesc('_id')
             ->get();
-
 
         return view('productos.historial', [
             'producto' => $producto,

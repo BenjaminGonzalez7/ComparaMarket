@@ -2,48 +2,29 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use MongoDB\Laravel\Eloquent\Model;
 
 class Sucursal extends Model
 {
-    /**
-     * Tabla asociada al modelo.
-     */
-    protected $table = 'sucursal';
+    protected $connection = 'mongodb';
 
-    /**
-     * Clave primaria.
-     */
-    protected $primaryKey = 'id_sucursal';
+    protected $table = 'sucursales';
 
-    /**
-     * La tabla no posee created_at ni updated_at.
-     */
+    protected $primaryKey = '_id';
+
     public $timestamps = false;
 
-    /**
-     * Campos que pueden asignarse masivamente.
-     */
+    public $incrementing = false;
+
     protected $fillable = [
+        '_id',
         'nombre',
         'direccion',
         'comuna',
         'activo',
     ];
 
-    /**
-     * Conversión automática de tipos.
-     */
     protected $casts = [
         'activo' => 'boolean',
     ];
-
-    /**
-     * Una sucursal puede tener muchos registros de precios.
-     */
-    public function precios(): HasMany
-    {
-        return $this->hasMany(Precio::class, 'id_sucursal', 'id_sucursal');
-    }
 }

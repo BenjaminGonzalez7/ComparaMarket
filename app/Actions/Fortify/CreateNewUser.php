@@ -6,6 +6,7 @@ use App\Concerns\PasswordValidationRules;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
 
 class CreateNewUser implements CreatesNewUsers
@@ -25,7 +26,7 @@ class CreateNewUser implements CreatesNewUsers
                 'string',
                 'email',
                 'max:150',
-                'unique:usuario,correo',
+                Rule::unique(User::class, 'correo'),
             ],
             'password' => $this->passwordRules(),
         ])->validate();
@@ -33,7 +34,10 @@ class CreateNewUser implements CreatesNewUsers
         return User::create([
             'correo' => $input['correo'],
             'contrasena' => Hash::make($input['password']),
-            'id_rol' => 1,
+            'rol' => [
+                '_id' => 1,
+                'nombre' => 'usuario',
+            ],
         ]);
     }
 }

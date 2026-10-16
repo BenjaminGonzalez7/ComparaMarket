@@ -10,6 +10,44 @@ class SucursalController extends Controller
 {
     /*
     |--------------------------------------------------------------------------
+    | Buscar una sucursal por su ID
+    |--------------------------------------------------------------------------
+    |
+    | La base de datos contiene sucursales con dos tipos de identificadores:
+    |
+    | - IDs numéricos: 1, 2, 3...
+    | - ObjectId de MongoDB: 6ad168aa3a848255e904c0f2...
+    |
+    */
+
+    private function buscarSucursal($id)
+    {
+        /*
+         * Si el ID contiene solamente números,
+         * primero lo buscamos como integer.
+         */
+        if (ctype_digit((string) $id)) {
+
+            $sucursal = Sucursal::where(
+                '_id',
+                (int) $id
+            )->first();
+
+            if ($sucursal) {
+                return $sucursal;
+            }
+        }
+
+        /*
+         * Si no encontramos el ID como integer,
+         * intentamos buscarlo como identificador de MongoDB.
+         */
+        return Sucursal::findOrFail($id);
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
     | Listado administrativo de sucursales
     |--------------------------------------------------------------------------
     */
@@ -48,11 +86,13 @@ class SucursalController extends Controller
                 'string',
                 'max:150',
             ],
+
             'direccion' => [
                 'required',
                 'string',
                 'max:255',
             ],
+
             'comuna' => [
                 'required',
                 'string',
@@ -80,7 +120,7 @@ class SucursalController extends Controller
     */
     public function edit($id)
     {
-        $sucursal = Sucursal::findOrFail($id);
+        $sucursal = $this->buscarSucursal($id);
 
         return view('admin.sucursales.edit', [
             'sucursal' => $sucursal,
@@ -95,7 +135,7 @@ class SucursalController extends Controller
     */
     public function update(Request $request, $id)
     {
-        $sucursal = Sucursal::findOrFail($id);
+        $sucursal = $this->buscarSucursal($id);
 
         $datos = $request->validate([
             'nombre' => [
@@ -103,11 +143,13 @@ class SucursalController extends Controller
                 'string',
                 'max:150',
             ],
+
             'direccion' => [
                 'required',
                 'string',
                 'max:255',
             ],
+
             'comuna' => [
                 'required',
                 'string',
@@ -133,13 +175,10 @@ class SucursalController extends Controller
     */
     public function cambiarEstado($id)
     {
-        $sucursal = Sucursal::findOrFail($id);
+        $sucursal = $this->buscarSucursal($id);
 
         /*
          * Invertimos el estado actual.
-         *
-         * true  -> false
-         * false -> true
          */
         $sucursal->activo = !$sucursal->activo;
 
@@ -151,6 +190,9 @@ class SucursalController extends Controller
 
         return redirect()
             ->route('admin.sucursales.index')
-            ->with('success', $mensaje);
+            ->with(
+                'success',
+                $mensaje
+            );
     }
 }

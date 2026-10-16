@@ -3,128 +3,71 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use MongoDB\Laravel\Eloquent\Model;
 
-class User extends Authenticatable
+class User extends Model implements \Illuminate\Contracts\Auth\Authenticatable
 {
-    use HasFactory, Notifiable;
+    use HasFactory, Notifiable, \Illuminate\Auth\Authenticatable;
 
-    /**
-     * Tabla utilizada por este modelo.
-     */
-    protected $table = 'usuario';
+    protected $connection = 'mongodb';
 
-    /**
-     * Clave primaria de la tabla.
-     */
-    protected $primaryKey = 'id_usuario';
+    protected $table = 'usuarios';
 
-    /**
-     * La tabla usuario no posee created_at ni updated_at.
-     */
     public $timestamps = false;
 
-    /**
-     * Campos que pueden asignarse masivamente.
-     */
+    protected $keyType = 'int';
+
+    public $incrementing = false;
+
     protected $fillable = [
+        '_id',
         'correo',
         'contrasena',
-        'id_rol',
+        'rol',
     ];
 
-    /**
-     * Campos ocultos al serializar.
-     */
     protected $hidden = [
         'contrasena',
     ];
 
-    /**
-     * Indica a Laravel qué columna contiene la contraseña.
-     */
+    protected $casts = [
+        '_id' => 'integer',
+    ];
+
     public function getAuthPasswordName(): string
     {
         return 'contrasena';
     }
 
-    /**
-     * Devuelve la contraseña almacenada.
-     */
     public function getAuthPassword(): string
     {
         return $this->contrasena;
     }
 
-    /**
-     * Compatibilidad con Laravel:
-     * algunos componentes esperan $user->name.
-     */
     public function getNameAttribute(): string
     {
         return $this->correo;
     }
 
-    /**
-     * Compatibilidad con Laravel:
-     * algunos componentes esperan $user->email.
-     */
     public function getEmailAttribute(): string
     {
         return $this->correo;
     }
 
-    /**
-     * Indica si el correo está verificado.
-     *
-     * Como tu modelo no utiliza email_verified_at,
-     * se considera verificado.
-     */
     public function hasVerifiedEmail(): bool
     {
         return true;
     }
 
-    /**
-     * Obtiene la inicial para representar al usuario.
-     */
     public function initials(): string
     {
         return strtoupper(substr($this->correo, 0, 1));
     }
 
-    /**
-     * Un usuario puede registrar muchos precios.
-     */
-    public function precios(): HasMany
-    {
-        return $this->hasMany(
-            Precio::class,
-            'id_usuario',
-            'id_usuario'
-        );
-    }
-
-    /**
-     * Un usuario pertenece a un rol.
-     */
-    public function rol(): BelongsTo
-    {
-        return $this->belongsTo(
-            Rol::class,
-            'id_rol',
-            'id_rol'
-        );
-    }
-
-    /**
-     * Determina si el usuario posee el rol administrador.
-     */
     public function esAdministrador(): bool
     {
-        return $this->rol?->nombre === 'administrador';
+        return ($this->rol['nombre'] ?? null) === 'administrador';
     }
 }

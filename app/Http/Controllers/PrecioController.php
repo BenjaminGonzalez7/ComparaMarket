@@ -17,23 +17,26 @@ class PrecioController extends Controller
     public function store(Request $request, $id)
     {
         /*
+         * El ID recibido desde la URL llega como string.
+         * Nuestros _id de MongoDB son enteros.
+         */
+        $id = (int) $id;
+
+        /*
          * Verificamos que el producto exista
          * y se encuentre activo.
          */
         $producto = Producto::where('activo', true)
             ->findOrFail($id);
 
-
         /*
          * Validamos los datos enviados desde
          * el formulario.
          */
         $datos = $request->validate([
-
             'id_sucursal' => [
                 'required',
                 'integer',
-                'exists:sucursal,id_sucursal',
             ],
 
             'valor' => [
@@ -41,42 +44,48 @@ class PrecioController extends Controller
                 'numeric',
                 'gt:0',
             ],
-
         ]);
 
-
         /*
-         * Además de existir, la sucursal
-         * seleccionada debe encontrarse activa.
+         * Buscamos la sucursal activa en MongoDB.
          */
-        Sucursal::where('id_sucursal', $datos['id_sucursal'])
+        $sucursal = Sucursal::where('_id', (int) $datos['id_sucursal'])
             ->where('activo', true)
             ->firstOrFail();
 
-
         /*
-         * Creamos un NUEVO registro en precio.
+         * Creamos un NUEVO documento en precios.
          *
-         * No hacemos UPDATE sobre un precio anterior.
-         * Esto permite conservar el historial.
+         * No modificamos el precio anterior.
+         * De esta forma mantenemos el historial.
          *
-         * fecha_hora no se envía porque MySQL
-         * utiliza CURRENT_TIMESTAMP automáticamente.
+         * La información de la sucursal queda
+         * embebida dentro del documento.
          */
         Precio::create([
+            'producto_id' => (int) $producto->id,
+
+            'sucursal' => [
+                'id' => (int) $sucursal->id,
+                'nombre' => $sucursal->nombre,
+                'comuna' => $sucursal->comuna,
+            ],
+
+            'usuario_id' => (int) $request->user()->id,
+
             'valor' => $datos['valor'],
-            'id_usuario' => $request->user()->id_usuario,
-            'id_producto' => $producto->id_producto,
-            'id_sucursal' => $datos['id_sucursal'],
+
+            'fecha_hora' => now(),
         ]);
 
-
         /*
-         * Después del registro regresamos
-         * a la comparación del producto.
+         * Regresamos al detalle del producto.
          */
         return redirect()
-            ->route('productos.show', $producto->id_producto)
-            ->with('success', 'Precio registrado correctamente.');
+            ->route('productos.show', $producto->id)
+            ->with(
+                'success',
+                'Precio registrado correctamente.'
+            );
     }
 }
