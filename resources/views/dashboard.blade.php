@@ -108,7 +108,7 @@
                                     </td>
 
                                     <td class="px-4 py-4 text-black">
-                                        {{ $producto->categoria->nombre ?? 'Sin categoría' }}
+                                        {{ $producto->categoria['nombre'] ?? 'Sin categoría' }}
                                     </td>
 
                                     <td class="px-4 py-4 font-mono text-black">
@@ -118,7 +118,7 @@
                                     {{-- Botón para consultar los precios --}}
                                     <td class="px-4 py-4">
                                         <a
-                                            href="{{ route('productos.show', $producto->id_producto) }}"
+                                            href="{{ route('productos.show', $producto->id) }}"
                                             class="inline-flex rounded-lg bg-zinc-800 px-4 py-2 font-semibold text-white hover:bg-zinc-700"
                                         >
                                             Ver precios

@@ -30,7 +30,7 @@
 
             <form
                 method="POST"
-                action="{{ route('admin.sucursales.update', $sucursal->id_sucursal) }}"
+                action="{{ route('admin.sucursales.update', $sucursal->getKey()) }}"
                 class="flex flex-col gap-5"
             >
 

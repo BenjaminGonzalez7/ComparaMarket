@@ -4,6 +4,7 @@
 
         {{-- Encabezado --}}
         <div>
+
             <h1 class="text-2xl font-bold text-zinc-900 dark:text-white">
                 Editar producto
             </h1>
@@ -11,17 +12,20 @@
             <p class="mt-1 text-zinc-600 dark:text-zinc-400">
                 Modifica los datos del producto seleccionado.
             </p>
+
         </div>
 
 
         {{-- Volver --}}
         <div>
+
             <a
                 href="{{ route('admin.productos.index') }}"
                 class="inline-flex items-center rounded-lg border border-neutral-300 bg-white px-4 py-2 font-semibold text-black hover:bg-zinc-100"
             >
                 ← Volver a administración
             </a>
+
         </div>
 
 
@@ -33,13 +37,14 @@
             </h2>
 
 
-            {{-- Errores de validación --}}
+            {{-- Errores --}}
             @if ($errors->any())
 
                 <div
                     class="mb-5 rounded-lg border border-red-300 bg-red-50 p-4"
                     style="color: #991b1b;"
                 >
+
                     <p class="font-semibold">
                         No se pudo actualizar el producto:
                     </p>
@@ -47,28 +52,34 @@
                     <ul class="mt-2 list-disc pl-5">
 
                         @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
+
+                            <li>
+                                {{ $error }}
+                            </li>
+
                         @endforeach
 
                     </ul>
+
                 </div>
 
             @endif
 
 
-            {{-- Formulario de actualización --}}
             <form
                 method="POST"
-                action="{{ route('admin.productos.update', $producto->id_producto) }}"
+                action="{{ route('admin.productos.update', $producto->id) }}"
             >
 
                 @csrf
+
                 @method('PUT')
 
 
                 <div class="grid gap-5 md:grid-cols-2">
 
-                    {{-- Código de barra --}}
+
+                    {{-- Código --}}
                     <div>
 
                         <label
@@ -150,15 +161,20 @@
                             class="w-full rounded-lg border border-neutral-300 bg-white px-4 py-2 text-black"
                         >
 
+                            <option value="">
+                                Selecciona una categoría
+                            </option>
+
+
                             @foreach ($categorias as $categoria)
 
                                 <option
-                                    value="{{ $categoria->id_categoria }}"
+                                    value="{{ $categoria->_id }}"
                                     @selected(
                                         old(
                                             'id_categoria',
-                                            $producto->id_categoria
-                                        ) == $categoria->id_categoria
+                                            $producto->categoria['_id'] ?? null
+                                        ) == $categoria->_id
                                     )
                                 >
                                     {{ $categoria->nombre }}

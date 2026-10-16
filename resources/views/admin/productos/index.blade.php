@@ -1,15 +1,15 @@
-<x-layouts::app :title="__('Administrar productos')">
+<x-layouts::app :title="__('Administrar sucursales')">
 
     <div class="flex h-full w-full flex-1 flex-col gap-6">
 
         {{-- Encabezado --}}
         <div>
             <h1 class="text-2xl font-bold text-zinc-900 dark:text-white">
-                Administración de productos
+                Administración de sucursales
             </h1>
 
             <p class="mt-1 text-zinc-600 dark:text-zinc-400">
-                Gestiona los productos disponibles en ComparaMarket.
+                Gestiona las sucursales disponibles en ComparaMarket.
             </p>
         </div>
 
@@ -17,10 +17,10 @@
         {{-- Navegación --}}
         <div>
             <a
-                href="{{ route('dashboard') }}"
+                href="{{ route('sucursales.index') }}"
                 class="inline-flex items-center rounded-lg border border-neutral-300 bg-white px-4 py-2 font-semibold text-black hover:bg-zinc-100"
             >
-                ← Volver a productos
+                ← Volver a sucursales
             </a>
         </div>
 
@@ -45,32 +45,34 @@
 
                 <div>
                     <h2 class="text-xl font-semibold text-black">
-                        Productos
+                        Sucursales
                     </h2>
 
                     <p class="mt-1 text-sm text-zinc-600">
-                        Se muestran productos activos e inactivos.
+                        Se muestran sucursales activas e inactivas.
                     </p>
                 </div>
 
 
-                {{-- Crear nuevo producto --}}
+                {{-- Crear nueva sucursal --}}
                 <a
-                    href="{{ route('admin.productos.create') }}"
+                    href="{{ route('admin.sucursales.create') }}"
                     class="inline-flex items-center rounded-lg bg-zinc-800 px-5 py-2 font-semibold text-white hover:bg-zinc-700"
                 >
-                    + Nuevo producto
+                    + Nueva sucursal
                 </a>
 
             </div>
 
 
-            @if ($productos->isEmpty())
+            @if ($sucursales->isEmpty())
 
                 <div class="rounded-lg border border-neutral-200 p-6">
+
                     <p class="text-center text-zinc-600">
-                        No existen productos registrados.
+                        No existen sucursales registradas.
                     </p>
+
                 </div>
 
             @else
@@ -84,19 +86,15 @@
                             <tr class="text-white">
 
                                 <th class="px-4 py-3 font-semibold">
-                                    Producto
+                                    Sucursal
                                 </th>
 
                                 <th class="px-4 py-3 font-semibold">
-                                    Marca
+                                    Dirección
                                 </th>
 
                                 <th class="px-4 py-3 font-semibold">
-                                    Categoría
-                                </th>
-
-                                <th class="px-4 py-3 font-semibold">
-                                    Código de barra
+                                    Comuna
                                 </th>
 
                                 <th class="px-4 py-3 font-semibold">
@@ -114,44 +112,38 @@
 
                         <tbody class="divide-y divide-neutral-200 bg-white">
 
-                            @foreach ($productos as $producto)
+                            @foreach ($sucursales as $sucursal)
 
                                 <tr class="bg-white text-black transition hover:bg-zinc-100">
 
                                     {{-- Nombre --}}
                                     <td class="px-4 py-4 font-medium text-black">
-                                        {{ $producto->nombre }}
+                                        {{ $sucursal->nombre }}
                                     </td>
 
 
-                                    {{-- Marca --}}
+                                    {{-- Dirección --}}
                                     <td class="px-4 py-4 text-black">
-                                        {{ $producto->marca ?? 'Sin marca' }}
+                                        {{ $sucursal->direccion ?? 'Sin dirección' }}
                                     </td>
 
 
-                                    {{-- Categoría --}}
+                                    {{-- Comuna --}}
                                     <td class="px-4 py-4 text-black">
-                                        {{ $producto->categoria->nombre ?? 'Sin categoría' }}
-                                    </td>
-
-
-                                    {{-- Código de barra --}}
-                                    <td class="px-4 py-4 font-mono text-black">
-                                        {{ $producto->codigo_barra }}
+                                        {{ $sucursal->comuna ?? 'Sin comuna' }}
                                     </td>
 
 
                                     {{-- Estado --}}
                                     <td class="px-4 py-4">
 
-                                        @if ($producto->activo)
+                                        @if ($sucursal->activo)
 
                                             <span
                                                 class="inline-flex rounded-full border border-green-300 bg-green-50 px-3 py-1 text-sm font-semibold"
                                                 style="color: #166534;"
                                             >
-                                                Activo
+                                                Activa
                                             </span>
 
                                         @else
@@ -160,7 +152,7 @@
                                                 class="inline-flex rounded-full border border-red-300 bg-red-50 px-3 py-1 text-sm font-semibold"
                                                 style="color: #991b1b;"
                                             >
-                                                Inactivo
+                                                Inactiva
                                             </span>
 
                                         @endif
@@ -171,11 +163,11 @@
                                     {{-- Acciones --}}
                                     <td class="px-4 py-4">
 
-                                        <div class="flex flex-wrap gap-2">
+                                        <div class="flex flex-wrap items-center gap-2">
 
                                             {{-- Editar --}}
                                             <a
-                                                href="{{ route('admin.productos.edit', $producto->id_producto) }}"
+                                                href="{{ route('admin.sucursales.edit', $sucursal->id) }}"
                                                 class="inline-flex items-center rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-semibold text-black hover:bg-zinc-100"
                                             >
                                                 Editar
@@ -185,14 +177,14 @@
                                             {{-- Activar / Desactivar --}}
                                             <form
                                                 method="POST"
-                                                action="{{ route('admin.productos.estado', $producto->id_producto) }}"
+                                                action="{{ route('admin.sucursales.estado', $sucursal->id) }}"
                                             >
 
                                                 @csrf
                                                 @method('PATCH')
 
 
-                                                @if ($producto->activo)
+                                                @if ($sucursal->activo)
 
                                                     <button
                                                         type="submit"

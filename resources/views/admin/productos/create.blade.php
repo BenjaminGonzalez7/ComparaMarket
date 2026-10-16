@@ -33,13 +33,14 @@
             </h2>
 
 
-            {{-- Errores de validación --}}
+            {{-- Errores --}}
             @if ($errors->any())
 
                 <div
                     class="mb-5 rounded-lg border border-red-300 bg-red-50 p-4"
                     style="color: #991b1b;"
                 >
+
                     <p class="font-semibold">
                         No se pudo registrar el producto:
                     </p>
@@ -47,16 +48,21 @@
                     <ul class="mt-2 list-disc pl-5">
 
                         @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
+
+                            <li>
+                                {{ $error }}
+                            </li>
+
                         @endforeach
 
                     </ul>
+
                 </div>
 
             @endif
 
 
-            {{-- Formulario conectado con store() --}}
+            {{-- Formulario --}}
             <form
                 method="POST"
                 action="{{ route('admin.productos.store') }}"
@@ -66,6 +72,7 @@
 
 
                 <div class="grid gap-5 md:grid-cols-2">
+
 
                     {{-- Código de barra --}}
                     <div>
@@ -156,12 +163,13 @@
                                 Selecciona una categoría
                             </option>
 
+
                             @foreach ($categorias as $categoria)
 
                                 <option
-                                    value="{{ $categoria->id_categoria }}"
+                                    value="{{ $categoria->_id }}"
                                     @selected(
-                                        old('id_categoria') == $categoria->id_categoria
+                                        old('id_categoria') == $categoria->_id
                                     )
                                 >
                                     {{ $categoria->nombre }}

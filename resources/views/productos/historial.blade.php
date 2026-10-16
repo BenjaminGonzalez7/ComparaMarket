@@ -5,7 +5,7 @@
         {{-- Botón para volver al producto --}}
         <div>
             <a
-                href="{{ route('productos.show', $producto->id_producto) }}"
+                href="{{ route('productos.show', $producto->id) }}"
                 class="inline-flex items-center rounded-lg border border-neutral-300 bg-white px-4 py-2 font-semibold text-black hover:bg-zinc-100"
             >
                 ← Volver a comparación
@@ -32,7 +32,7 @@
 
             <p class="mt-1 text-black">
                 <span class="font-semibold">Categoría:</span>
-                {{ $producto->categoria->nombre ?? 'Sin categoría' }}
+                {{ $producto->categoria['nombre'] ?? 'Sin categoría' }}
             </p>
 
         </div>
@@ -79,7 +79,7 @@
                                 </th>
 
                                 <th class="px-4 py-3 font-semibold">
-                                    Dirección
+                                    Comuna
                                 </th>
 
                                 <th class="px-4 py-3 font-semibold">
@@ -107,12 +107,12 @@
 
                                     {{-- Sucursal --}}
                                     <td class="px-4 py-4 text-black">
-                                        {{ $precio->sucursal->nombre }}
+                                        {{ $precio->sucursal['nombre'] ?? 'Sin sucursal' }}
                                     </td>
 
-                                    {{-- Dirección --}}
+                                    {{-- Comuna --}}
                                     <td class="px-4 py-4 text-black">
-                                        {{ $precio->sucursal->direccion }}
+                                        {{ $precio->sucursal['comuna'] ?? 'Sin comuna' }}
                                     </td>
 
                                     {{-- Precio --}}

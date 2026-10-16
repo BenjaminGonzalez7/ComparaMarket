@@ -167,7 +167,7 @@
 
                                             {{-- Editar --}}
                                             <a
-                                                href="{{ route('admin.sucursales.edit', $sucursal->id_sucursal) }}"
+                                                href="{{ route('admin.sucursales.edit', $sucursal->getKey()) }}"
                                                 class="inline-flex items-center rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-semibold text-black hover:bg-zinc-100"
                                             >
                                                 Editar
@@ -177,7 +177,7 @@
                                             {{-- Activar / Desactivar --}}
                                             <form
                                                 method="POST"
-                                                action="{{ route('admin.sucursales.estado', $sucursal->id_sucursal) }}"
+                                                action="{{ route('admin.sucursales.estado', $sucursal->getKey()) }}"
                                             >
 
                                                 @csrf
