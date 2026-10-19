@@ -1,0 +1,506 @@
+# ComparaMarket
+
+Aplicación web para consultar productos y comparar precios entre distintas sucursales. El proyecto utiliza Laravel como framework backend y MongoDB como base de datos documental.
+
+## Estado actual
+
+El proyecto se encuentra funcionalmente operativo en entorno local.
+
+Se han implementado y probado:
+
+- Autenticación de usuarios.
+- Roles de usuario y administrador.
+- Dashboard con listado de productos.
+- Búsqueda de productos por nombre, marca y código de barra.
+- Consulta del detalle y precios de un producto.
+- Comparación del precio vigente entre sucursales.
+- Registro de nuevos precios.
+- Historial de precios.
+- Consulta de sucursales.
+- Administración de productos.
+- Creación, edición y activación/desactivación de productos.
+- Administración de sucursales.
+- Creación, edición y activación/desactivación de sucursales.
+- Adaptación de modelos y controladores al modelo documental de MongoDB.
+- Manejo de identificadores numéricos y ObjectId de MongoDB.
+
+> El frontend continúa en revisión para verificar diseño visual, usabilidad, navegación y adaptación a distintos tamaños de pantalla.
+
+---
+
+## Objetivo
+
+ComparaMarket busca facilitar la consulta y comparación de precios de productos disponibles en diferentes sucursales.
+
+Los usuarios pueden consultar productos, revisar sus precios por sucursal, registrar nuevos precios y consultar el historial. Los administradores cuentan además con herramientas para gestionar productos y sucursales.
+
+---
+
+## Tecnologías utilizadas
+
+### Backend
+
+- PHP 8.5.x
+- Laravel
+- Laravel Fortify
+- Composer
+
+### Base de datos
+
+- MongoDB
+- Driver MongoDB para Laravel
+
+### Frontend
+
+- Blade
+- Tailwind CSS
+- Layouts y componentes de Laravel
+
+### Control de versiones
+
+- Git
+- GitHub
+
+---
+
+## Modelo de datos en MongoDB
+
+La aplicación utiliza MongoDB como base de datos principal.
+
+Configuración local:
+
+```env
+DB_CONNECTION=mongodb
+MONGODB_URI=mongodb://127.0.0.1:27017
+MONGODB_DATABASE=comparamarket
+```
+
+### Colección `productos`
+
+Los productos contienen:
+
+- `_id`
+- `codigo_barra`
+- `nombre`
+- `marca`
+- `descripcion`
+- `activo`
+- `categoria`
+
+La categoría se almacena embebida:
+
+```json
+{
+  "categoria": {
+    "_id": 1,
+    "nombre": "Categoría"
+  }
+}
+```
+
+### Colección `sucursales`
+
+Contiene:
+
+- `_id`
+- `nombre`
+- `direccion`
+- `comuna`
+- `activo`
+
+### Colección `precios`
+
+Contiene:
+
+- `_id`
+- `producto_id`
+- `sucursal`
+- `usuario_id`
+- `valor`
+- `fecha_hora`
+
+La sucursal se almacena embebida para conservar la información asociada al registro histórico:
+
+```json
+{
+  "sucursal": {
+    "id": 2,
+    "nombre": "Jumbo Mall",
+    "comuna": "Viña del Mar"
+  }
+}
+```
+
+Cada nuevo precio genera un documento nuevo, por lo que los registros anteriores se conservan.
+
+### Colección `usuarios`
+
+Contiene:
+
+- `_id`
+- `correo`
+- `contrasena`
+- `rol`
+
+El rol se almacena embebido:
+
+```json
+{
+  "rol": {
+    "id": 1,
+    "nombre": "usuario"
+  }
+}
+```
+
+Roles actuales:
+
+- `usuario`
+- `administrador`
+
+---
+
+## Funcionalidades
+
+### Usuario
+
+Un usuario autenticado puede:
+
+1. Acceder al dashboard.
+2. Buscar productos.
+3. Ver información de un producto.
+4. Consultar precios.
+5. Comparar precios entre sucursales.
+6. Registrar nuevos precios.
+7. Consultar el historial de precios.
+8. Consultar sucursales.
+
+### Administrador
+
+#### Productos
+
+- Listar productos activos e inactivos.
+- Crear productos.
+- Editar productos.
+- Activar productos.
+- Desactivar productos.
+
+#### Sucursales
+
+- Listar sucursales activas e inactivas.
+- Crear sucursales.
+- Editar sucursales.
+- Activar sucursales.
+- Desactivar sucursales.
+
+---
+
+## Rutas principales
+
+### Usuario
+
+```text
+GET  /dashboard
+GET  /productos/{id}
+GET  /productos/{id}/historial
+POST /productos/{id}/precios
+GET  /sucursales
+```
+
+### Administración de productos
+
+```text
+GET    /admin/productos
+GET    /admin/productos/crear
+POST   /admin/productos
+GET    /admin/productos/{id}/editar
+PUT    /admin/productos/{id}
+PATCH  /admin/productos/{id}/estado
+```
+
+### Administración de sucursales
+
+```text
+GET    /admin/sucursales
+GET    /admin/sucursales/crear
+POST   /admin/sucursales
+GET    /admin/sucursales/{id}/editar
+PUT    /admin/sucursales/{id}
+PATCH  /admin/sucursales/{id}/estado
+```
+
+Las rutas administrativas están protegidas mediante autenticación y middleware de administrador.
+
+---
+
+## Estructura relevante
+
+```text
+ComparaMarket/
+├── app/
+│   ├── Actions/
+│   │   └── Fortify/
+│   │       └── CreateNewUser.php
+│   ├── Http/
+│   │   └── Controllers/
+│   │       ├── Admin/
+│   │       │   ├── ProductoController.php
+│   │       │   └── SucursalController.php
+│   │       ├── PrecioController.php
+│   │       ├── ProductoController.php
+│   │       └── SucursalController.php
+│   └── Models/
+│       ├── Precio.php
+│       ├── Producto.php
+│       ├── Sucursal.php
+│       └── User.php
+├── config/
+│   └── database.php
+├── resources/
+│   └── views/
+│       ├── admin/
+│       │   ├── productos/
+│       │   └── sucursales/
+│       ├── productos/
+│       └── dashboard.blade.php
+├── routes/
+│   └── web.php
+├── .env.example
+├── composer.json
+└── README.md
+```
+
+---
+
+## Instalación local
+
+### Requisitos
+
+- PHP 8.5.x
+- Composer
+- MongoDB
+- Git
+
+### 1. Clonar el repositorio
+
+```bash
+git clone https://github.com/BenjaminGonzalez7/ComparaMarket.git
+cd ComparaMarket
+```
+
+### 2. Instalar dependencias
+
+```bash
+composer install
+```
+
+### 3. Crear `.env`
+
+Windows:
+
+```cmd
+copy .env.example .env
+```
+
+Linux/macOS:
+
+```bash
+cp .env.example .env
+```
+
+Configurar MongoDB:
+
+```env
+DB_CONNECTION=mongodb
+MONGODB_URI=mongodb://127.0.0.1:27017
+MONGODB_DATABASE=comparamarket
+```
+
+### 4. Generar la clave
+
+```bash
+php artisan key:generate
+```
+
+### 5. Limpiar configuración
+
+```bash
+php artisan optimize:clear
+```
+
+### 6. Ejecutar la aplicación
+
+```bash
+php artisan serve
+```
+
+Abrir:
+
+```text
+http://localhost:8000
+```
+
+---
+
+## MongoDB para otros integrantes
+
+Clonar el repositorio obtiene el código, pero **no obtiene automáticamente los datos de MongoDB**.
+
+Cada computador que ejecute el proyecto localmente necesita:
+
+1. Tener MongoDB instalado y ejecutándose.
+2. Configurar su propio `.env`.
+3. Tener una base de datos `comparamarket`.
+4. Importar una copia de los datos si necesita trabajar con los mismos registros del equipo.
+
+La configuración:
+
+```text
+mongodb://127.0.0.1:27017
+```
+
+hace referencia al MongoDB del computador donde se ejecuta la aplicación.
+
+---
+
+## Autenticación y roles
+
+Laravel Fortify gestiona la autenticación.
+
+Los usuarios se almacenan en MongoDB mediante el modelo personalizado `User`.
+
+Las rutas administrativas requieren:
+
+```text
+auth
+admin
+```
+
+Por lo tanto, se necesita una sesión autenticada y un usuario con rol de administrador para acceder a la administración.
+
+---
+
+## Validaciones
+
+### Productos
+
+- Código de barra obligatorio.
+- Nombre obligatorio.
+- Marca opcional.
+- Descripción opcional.
+- Categoría obligatoria.
+- No se permiten códigos de barra duplicados.
+
+### Sucursales
+
+- Nombre obligatorio.
+- Dirección obligatoria.
+- Comuna obligatoria.
+
+### Precios
+
+- Sucursal obligatoria.
+- Valor obligatorio.
+- Valor numérico.
+- Valor mayor que cero.
+- Solo se permiten sucursales activas.
+
+---
+
+## Historial de precios
+
+Los precios se almacenan como registros independientes.
+
+Al consultar un producto:
+
+1. Se obtienen sus registros de precio.
+2. Se agrupan por sucursal.
+3. Se identifica el registro más reciente de cada sucursal.
+4. Se utilizan esos registros como precios vigentes.
+5. Los registros anteriores permanecen disponibles en el historial.
+
+---
+
+## Git y trabajo colaborativo
+
+La rama principal es:
+
+```text
+main
+```
+
+Para trabajar en una funcionalidad sin modificar directamente `main`:
+
+```bash
+git checkout -b nombre-de-la-rama
+```
+
+Después:
+
+```bash
+git add .
+git commit -m "Descripcion del cambio"
+git push -u origin nombre-de-la-rama
+```
+
+Se recomienda revisar los cambios antes de integrarlos a `main`.
+
+### Últimos commits relevantes
+
+```text
+86de2ff Corregir vistas y navegacion de la aplicacion
+a15f683 Adaptar aplicacion al modelo documental MongoDB
+9d7214e Instalar soporte para MongoDB
+b952ce4 Agregar modelo documental MongoDB
+4f6eda4 Adaptar autenticacion y pruebas al modelo personalizado
+```
+
+---
+
+## Comandos útiles
+
+```bash
+php artisan optimize:clear
+php artisan route:list
+php artisan route:list --path=admin
+php artisan tinker
+```
+
+En Tinker:
+
+```php
+config('database.default')
+App\Models\Producto::count()
+App\Models\Sucursal::count()
+App\Models\Precio::count()
+```
+
+---
+
+## Estado y próximos pasos
+
+- [x] Migración/adaptación de modelos a MongoDB.
+- [x] Autenticación con modelo de usuario personalizado.
+- [x] Roles usuario/administrador.
+- [x] Gestión de productos.
+- [x] Gestión de sucursales.
+- [x] Registro de precios.
+- [x] Historial de precios.
+- [x] Comparación de precios.
+- [x] Corrección de identificadores MongoDB.
+- [x] Pruebas funcionales principales.
+- [x] Commits y sincronización con GitHub.
+- [ ] Revisión final del frontend.
+- [ ] Revisión responsive.
+- [ ] Revisión final de usabilidad y navegación.
+- [ ] Preparación del despliegue.
+- [ ] Configuración de MongoDB de producción.
+- [ ] Pruebas finales antes de la entrega.
+
+---
+
+## Repositorio
+
+Repositorio oficial:
+
+https://github.com/BenjaminGonzalez7/ComparaMarket
