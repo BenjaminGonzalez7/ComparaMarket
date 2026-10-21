@@ -1,249 +1,231 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 
-    <head>
-        @include('partials.head')
-    </head>
+<head>
+    @include('partials.head')
+</head>
 
-    <body class="min-h-screen bg-white dark:bg-zinc-800">
+<body class="min-h-screen bg-[#f3f7f2] text-[#17251c]">
 
-        <flux:sidebar
-            sticky
-            collapsible="mobile"
-            class="border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900"
-        >
+    {{-- Navbar principal --}}
+    <header class="sticky top-0 z-50 border-b border-[#dce7dc] bg-white/95 backdrop-blur">
 
-            <flux:sidebar.header>
+        <div class="mx-auto flex min-h-[72px] max-w-[1400px] items-center gap-6 px-5 lg:px-8">
 
-                <x-app-logo
-                    :sidebar="true"
+            {{-- Logo --}}
+            <a
+                href="{{ route('dashboard') }}"
+                class="flex shrink-0 items-center gap-2"
+            >
+                <div
+                    class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#087f3e] text-xl text-white shadow-sm"
+                >
+                    🛒
+                </div>
+
+                <span class="text-xl font-bold tracking-tight text-[#101b14]">
+                    Compara<span class="text-[#087f3e]">Market</span>
+                </span>
+            </a>
+
+
+            {{-- Navegación escritorio --}}
+            <nav class="hidden items-center gap-1 lg:flex">
+
+                {{-- Inicio --}}
+                <a
                     href="{{ route('dashboard') }}"
-                    wire:navigate
-                />
-
-                <flux:sidebar.collapse class="lg:hidden" />
-
-            </flux:sidebar.header>
-
-
-            {{-- Navegación principal --}}
-            <flux:sidebar.nav>
-
-                {{-- Opciones generales --}}
-                <flux:sidebar.group :heading="__('Platform')" class="grid">
-
-                    {{-- Dashboard --}}
-                    <flux:sidebar.item
-                        icon="home"
-                        :href="route('dashboard')"
-                        :current="request()->routeIs('dashboard')"
-                        wire:navigate
-                    >
-                        {{ __('Dashboard') }}
-                    </flux:sidebar.item>
-
-
-                    {{-- Sucursales --}}
-                    <flux:sidebar.item
-                        icon="building-storefront"
-                        :href="route('sucursales.index')"
-                        :current="request()->routeIs('sucursales.*')"
-                        wire:navigate
-                    >
-                        {{ __('Sucursales') }}
-                    </flux:sidebar.item>
-
-                </flux:sidebar.group>
-
-
-                {{-- Opciones exclusivas para administradores --}}
-                @if (auth()->user()->esAdministrador())
-
-                    <flux:sidebar.group
-                        :heading="__('Administración')"
-                        class="grid"
-                    >
-
-                        {{-- Administrar productos --}}
-                        <flux:sidebar.item
-                            icon="cube"
-                            :href="route('admin.productos.index')"
-                            :current="request()->routeIs('admin.productos.*')"
-                            wire:navigate
-                        >
-                            {{ __('Administrar productos') }}
-                        </flux:sidebar.item>
-
-
-                        {{-- Administrar sucursales --}}
-                        <flux:sidebar.item
-                            icon="building-office-2"
-                            :href="route('admin.sucursales.index')"
-                            :current="request()->routeIs('admin.sucursales.*')"
-                            wire:navigate
-                        >
-                            {{ __('Administrar sucursales') }}
-                        </flux:sidebar.item>
-
-                    </flux:sidebar.group>
-
-                @endif
-
-            </flux:sidebar.nav>
-
-
-            <flux:spacer />
-
-
-            {{-- Enlaces inferiores --}}
-            <flux:sidebar.nav>
-
-                <flux:sidebar.item
-                    icon="folder-git-2"
-                    href="https://github.com/laravel/livewire-starter-kit"
-                    target="_blank"
+                    class="rounded-lg px-4 py-2 text-sm font-semibold transition
+                    {{ request()->routeIs('dashboard')
+                        ? 'bg-[#e8f4eb] text-[#087f3e]'
+                        : 'text-[#536158] hover:bg-[#f1f5f1] hover:text-[#087f3e]' }}"
                 >
-                    {{ __('Repository') }}
-                </flux:sidebar.item>
+                    Inicio
+                </a>
 
 
-                <flux:sidebar.item
-                    icon="book-open-text"
-                    href="https://laravel.com/docs/starter-kits#livewire"
-                    target="_blank"
+                {{-- Productos --}}
+                <a
+                    href="{{ route('productos.index') }}"
+                    class="rounded-lg px-4 py-2 text-sm font-semibold transition
+                    {{ request()->routeIs('productos.*')
+                        ? 'bg-[#e8f4eb] text-[#087f3e]'
+                        : 'text-[#536158] hover:bg-[#f1f5f1] hover:text-[#087f3e]' }}"
                 >
-                    {{ __('Documentation') }}
-                </flux:sidebar.item>
-
-            </flux:sidebar.nav>
+                    Productos
+                </a>
 
 
-            {{-- Menú del usuario en escritorio --}}
-            <x-desktop-user-menu
-                class="hidden lg:block"
-                :name="auth()->user()->correo"
-            />
+                {{-- Sucursales --}}
+                <a
+                    href="{{ route('sucursales.index') }}"
+                    class="rounded-lg px-4 py-2 text-sm font-semibold transition
+                    {{ request()->routeIs('sucursales.*')
+                        ? 'bg-[#e8f4eb] text-[#087f3e]'
+                        : 'text-[#536158] hover:bg-[#f1f5f1] hover:text-[#087f3e]' }}"
+                >
+                    Sucursales
+                </a>
 
-        </flux:sidebar>
-
-
-        {{-- Menú del usuario en dispositivos móviles --}}
-        <flux:header class="lg:hidden">
-
-            <flux:sidebar.toggle
-                class="lg:hidden"
-                icon="bars-2"
-                inset="left"
-            />
-
-            <flux:spacer />
+            </nav>
 
 
-            <flux:dropdown position="top" align="end">
-
-                <flux:profile
-                    :initials="auth()->user()->initials()"
-                    icon-trailing="chevron-down"
-                />
+            {{-- Espacio --}}
+            <div class="flex-1"></div>
 
 
-                <flux:menu>
-
-                    {{-- Información del usuario --}}
-                    <flux:menu.radio.group>
-
-                        <div class="p-0 text-sm font-normal">
-
-                            <div class="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
-
-                                <flux:avatar
-                                    :name="auth()->user()->correo"
-                                    :initials="auth()->user()->initials()"
-                                />
-
-                                <div class="grid flex-1 text-start text-sm leading-tight">
-
-                                    {{-- Correo --}}
-                                    <flux:heading class="truncate">
-                                        {{ auth()->user()->correo }}
-                                    </flux:heading>
-
-                                    {{-- Rol --}}
-                                    <flux:text class="truncate">
-                                        {{ auth()->user()->rol?->nombre ?? 'usuario' }}
-                                    </flux:text>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                    </flux:menu.radio.group>
+            {{-- Favoritos --}}
+            <button
+                type="button"
+                class="hidden h-10 w-10 items-center justify-center rounded-full text-xl text-[#536158] transition hover:bg-[#f1f5f1] hover:text-[#087f3e] sm:flex"
+                title="Favoritos"
+            >
+                ♡
+            </button>
 
 
-                    <flux:menu.separator />
+            {{-- Usuario --}}
+            <details class="relative">
+
+                <summary
+                    class="flex cursor-pointer list-none items-center gap-2 rounded-full p-1 pr-2 transition hover:bg-[#f1f5f1]"
+                >
+
+                    <div
+                        class="flex h-9 w-9 items-center justify-center rounded-full bg-[#087f3e] text-sm font-bold text-white"
+                    >
+                        {{ auth()->user()->initials() }}
+                    </div>
+
+                    <span class="hidden max-w-[150px] truncate text-sm font-semibold text-[#26352c] md:block">
+                        {{ auth()->user()->correo }}
+                    </span>
+
+                    <span class="text-xs text-[#68756c]">
+                        ▼
+                    </span>
+
+                </summary>
+
+
+                {{-- Menú usuario --}}
+                <div
+                    class="absolute right-0 mt-3 w-64 rounded-xl border border-[#dce7dc] bg-white p-2 shadow-xl"
+                >
+
+                    <div class="border-b border-[#e8eee8] px-3 py-3">
+
+                        <p class="truncate text-sm font-semibold text-[#17251c]">
+                            {{ auth()->user()->correo }}
+                        </p>
+
+                        <p class="mt-1 text-xs text-[#68756c]">
+                            {{ auth()->user()->rol?->nombre ?? 'usuario' }}
+                        </p>
+
+                    </div>
 
 
                     {{-- Configuración --}}
-                    <flux:menu.radio.group>
-
-                        <flux:menu.item
-                            :href="route('profile.edit')"
-                            icon="cog"
-                            wire:navigate
-                        >
-                            {{ __('Settings') }}
-                        </flux:menu.item>
-
-                    </flux:menu.radio.group>
-
-
-                    <flux:menu.separator />
+                    <a
+                        href="{{ route('profile.edit') }}"
+                        class="mt-1 block rounded-lg px-3 py-2 text-sm font-medium text-[#536158] hover:bg-[#f1f5f1] hover:text-[#087f3e]"
+                    >
+                        ⚙ Configuración
+                    </a>
 
 
                     {{-- Cerrar sesión --}}
                     <form
                         method="POST"
                         action="{{ route('logout') }}"
-                        class="w-full"
                     >
 
                         @csrf
 
-                        <flux:menu.item
-                            as="button"
+                        <button
                             type="submit"
-                            icon="arrow-right-start-on-rectangle"
-                            class="w-full cursor-pointer"
-                            data-test="logout-button"
+                            class="mt-1 w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-[#9a4542] hover:bg-[#fff1ef]"
                         >
-                            {{ __('Log out') }}
-                        </flux:menu.item>
+                            ↪ Cerrar sesión
+                        </button>
 
                     </form>
 
-                </flux:menu>
+                </div>
 
-            </flux:dropdown>
+            </details>
 
-        </flux:header>
+        </div>
 
+
+        {{-- Navegación móvil --}}
+        <div class="border-t border-[#edf2ed] bg-white lg:hidden">
+
+            <nav class="mx-auto flex max-w-[1400px] gap-1 overflow-x-auto px-5 py-2">
+
+                {{-- Inicio --}}
+                <a
+                    href="{{ route('dashboard') }}"
+                    class="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition
+                    {{ request()->routeIs('dashboard')
+                        ? 'bg-[#e8f4eb] text-[#087f3e]'
+                        : 'text-[#536158] hover:bg-[#f1f5f1]' }}"
+                >
+                    Inicio
+                </a>
+
+
+                {{-- Productos --}}
+                <a
+                    href="{{ route('productos.index') }}"
+                    class="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition
+                    {{ request()->routeIs('productos.*')
+                        ? 'bg-[#e8f4eb] text-[#087f3e]'
+                        : 'text-[#536158] hover:bg-[#f1f5f1]' }}"
+                >
+                    Productos
+                </a>
+
+
+                {{-- Sucursales --}}
+                <a
+                    href="{{ route('sucursales.index') }}"
+                    class="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition
+                    {{ request()->routeIs('sucursales.*')
+                        ? 'bg-[#e8f4eb] text-[#087f3e]'
+                        : 'text-[#536158] hover:bg-[#f1f5f1]' }}"
+                >
+                    Sucursales
+                </a>
+
+            </nav>
+
+        </div>
+
+    </header>
+
+
+    {{-- Contenido --}}
+    <main class="mx-auto min-h-[calc(100vh-72px)] max-w-[1400px] px-5 py-8 lg:px-8">
 
         {{ $slot }}
 
-
-        @persist('toast')
-
-            <flux:toast.group>
-                <flux:toast />
-            </flux:toast.group>
-
-        @endpersist
+    </main>
 
 
-        @fluxScripts
+    {{-- Toast --}}
+    @persist('toast')
 
-    </body>
+        <flux:toast.group>
+            <flux:toast />
+        </flux:toast.group>
+
+    @endpersist
+
+
+    @fluxScripts
+
+</body>
 
 </html>

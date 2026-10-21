@@ -11,7 +11,7 @@ class ProductoController extends Controller
 {
     /*
     |--------------------------------------------------------------------------
-    | Listado y búsqueda de productos
+    | Inicio / Dashboard
     |--------------------------------------------------------------------------
     */
     public function index(Request $request)
@@ -42,13 +42,42 @@ class ProductoController extends Controller
 
     /*
     |--------------------------------------------------------------------------
+    | Listado de productos
+    |--------------------------------------------------------------------------
+    */
+    public function productos(Request $request)
+    {
+        $buscar = $request->input('buscar');
+
+        $productos = Producto::where('activo', true)
+            ->when($buscar, function ($query, $buscar) {
+
+                $query->where(function ($query) use ($buscar) {
+
+                    $query->where('nombre', 'like', '%' . $buscar . '%')
+                        ->orWhere('marca', 'like', '%' . $buscar . '%')
+                        ->orWhere('codigo_barra', 'like', '%' . $buscar . '%');
+
+                });
+
+            })
+            ->orderBy('nombre')
+            ->get();
+
+        return view('productos.index', [
+            'productos' => $productos,
+            'buscar' => $buscar,
+        ]);
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
     | Detalle y comparación de precios
     |--------------------------------------------------------------------------
     */
     public function show($id)
     {
-        // El ID recibido desde la URL llega como string.
-        // En MongoDB nuestros _id son enteros.
         $id = (int) $id;
 
         $producto = Producto::findOrFail($id);
@@ -107,16 +136,10 @@ class ProductoController extends Controller
     */
     public function historial($id)
     {
-        // El ID recibido desde la URL llega como string.
-        // En MongoDB nuestros _id son enteros.
         $id = (int) $id;
 
         $producto = Producto::findOrFail($id);
 
-        /*
-         * Obtenemos todos los registros históricos
-         * del producto desde MongoDB.
-         */
         $historial = Precio::where('producto_id', $id)
             ->orderByDesc('fecha_hora')
             ->orderByDesc('_id')
