@@ -1,0 +1,31 @@
+# Credenciales y configuracion local
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Git y archivos del editor
+.git
+.github
+.vscode
+.idea
+
+# Dependencias instaladas localmente
+node_modules
+vendor
+
+# Datos temporales y caches de Laravel
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+bootstrap/cache/*.php
+
+# Archivos locales o no necesarios para la imagen
+coverage
+.phpunit.cache
+phpunit.result.cache
+.DS_Store
+Thumbs.db
+*.log
