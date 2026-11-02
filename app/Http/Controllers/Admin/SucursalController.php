@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Sucursal;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use MongoDB\Operation\FindOneAndUpdate;
 
 class SucursalController extends Controller
 {
@@ -13,21 +15,13 @@ class SucursalController extends Controller
     | Buscar una sucursal por su ID
     |--------------------------------------------------------------------------
     |
-    | La base de datos contiene sucursales con dos tipos de identificadores:
-    |
-    | - IDs numéricos: 1, 2, 3...
-    | - ObjectId de MongoDB: 6ad168aa3a848255e904c0f2...
+    | Permite buscar identificadores numéricos
+    | y ObjectId antiguos de MongoDB.
     |
     */
-
     private function buscarSucursal($id)
     {
-        /*
-         * Si el ID contiene solamente números,
-         * primero lo buscamos como integer.
-         */
         if (ctype_digit((string) $id)) {
-
             $sucursal = Sucursal::where(
                 '_id',
                 (int) $id
@@ -38,13 +32,8 @@ class SucursalController extends Controller
             }
         }
 
-        /*
-         * Si no encontramos el ID como integer,
-         * intentamos buscarlo como identificador de MongoDB.
-         */
         return Sucursal::findOrFail($id);
     }
-
 
     /*
     |--------------------------------------------------------------------------
@@ -61,7 +50,6 @@ class SucursalController extends Controller
         ]);
     }
 
-
     /*
     |--------------------------------------------------------------------------
     | Formulario para crear una sucursal
@@ -72,10 +60,9 @@ class SucursalController extends Controller
         return view('admin.sucursales.create');
     }
 
-
     /*
     |--------------------------------------------------------------------------
-    | Guardar nueva sucursal
+    | Guardar nueva sucursal con ID numérico
     |--------------------------------------------------------------------------
     */
     public function store(Request $request)
@@ -86,13 +73,11 @@ class SucursalController extends Controller
                 'string',
                 'max:150',
             ],
-
             'direccion' => [
                 'required',
                 'string',
                 'max:255',
             ],
-
             'comuna' => [
                 'required',
                 'string',
@@ -100,8 +85,42 @@ class SucursalController extends Controller
             ],
         ]);
 
+        /*
+         * Incrementamos el contador de manera atómica.
+         *
+         * El contador debe existir previamente
+         * en la colección "contadores".
+         */
+        $contador = DB::connection('mongodb')
+            ->getCollection('contadores')
+            ->findOneAndUpdate(
+                ['_id' => 'sucursales'],
+                ['$inc' => ['secuencia' => 1]],
+                [
+                    'returnDocument' =>
+                        FindOneAndUpdate::RETURN_DOCUMENT_AFTER,
+                ]
+            );
+
+        if ($contador === null) {
+            throw new \RuntimeException(
+                'No existe el contador de sucursales.'
+            );
+        }
+
+        /*
+         * Asignamos el nuevo identificador numérico.
+         */
+        $datos['_id'] = (int) $contador['secuencia'];
+
+        /*
+         * Toda sucursal nueva comienza activa.
+         */
         $datos['activo'] = true;
 
+        /*
+         * Guardamos la nueva sucursal.
+         */
         Sucursal::create($datos);
 
         return redirect()
@@ -111,7 +130,6 @@ class SucursalController extends Controller
                 'Sucursal registrada correctamente.'
             );
     }
-
 
     /*
     |--------------------------------------------------------------------------
@@ -126,7 +144,6 @@ class SucursalController extends Controller
             'sucursal' => $sucursal,
         ]);
     }
-
 
     /*
     |--------------------------------------------------------------------------
@@ -143,13 +160,11 @@ class SucursalController extends Controller
                 'string',
                 'max:150',
             ],
-
             'direccion' => [
                 'required',
                 'string',
                 'max:255',
             ],
-
             'comuna' => [
                 'required',
                 'string',
@@ -167,10 +182,9 @@ class SucursalController extends Controller
             );
     }
 
-
     /*
     |--------------------------------------------------------------------------
-    | Activar / desactivar una sucursal
+    | Activar o desactivar una sucursal
     |--------------------------------------------------------------------------
     */
     public function cambiarEstado($id)
