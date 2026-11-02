@@ -66,7 +66,7 @@ class PrecioController extends Controller
             'producto_id' => (int) $producto->id,
 
             'sucursal' => [
-                'id' => (int) $sucursal->id,
+                '_id' => (int) $sucursal->id,
                 'nombre' => $sucursal->nombre,
                 'comuna' => $sucursal->comuna,
             ],
@@ -75,7 +75,7 @@ class PrecioController extends Controller
 
             'valor' => $datos['valor'],
 
-            'fecha_hora' => now(),
+            'fecha_hora' => now('UTC'),
         ]);
 
         /*
