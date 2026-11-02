@@ -6,18 +6,30 @@ use App\Http\Controllers\Controller;
 use App\Models\Sucursal;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use MongoDB\Operation\FindOneAndUpdate;
 
 class SucursalController extends Controller
 {
     /*
     |--------------------------------------------------------------------------
-    | Buscar una sucursal por su ID
+    | Catálogo de cadenas de supermercados
     |--------------------------------------------------------------------------
     |
-    | Permite buscar identificadores numéricos
-    | y ObjectId antiguos de MongoDB.
+    | Se utilizarán identificadores fijos para
+    | mantener una estructura consistente.
     |
+    */
+    private const CADENAS = [
+        1 => 'Líder',
+        2 => 'Jumbo',
+        3 => 'Santa Isabel',
+    ];
+
+    /*
+    |--------------------------------------------------------------------------
+    | Buscar una sucursal por su identificador
+    |--------------------------------------------------------------------------
     */
     private function buscarSucursal($id)
     {
@@ -37,13 +49,25 @@ class SucursalController extends Controller
 
     /*
     |--------------------------------------------------------------------------
+    | Obtener los datos de la cadena seleccionada
+    |--------------------------------------------------------------------------
+    */
+    private function obtenerCadena(int $id): array
+    {
+        return [
+            '_id' => $id,
+            'nombre' => self::CADENAS[$id],
+        ];
+    }
+
+    /*
+    |--------------------------------------------------------------------------
     | Listado administrativo de sucursales
     |--------------------------------------------------------------------------
     */
     public function index()
     {
-        $sucursales = Sucursal::orderBy('nombre')
-            ->get();
+        $sucursales = Sucursal::orderBy('nombre')->get();
 
         return view('admin.sucursales.index', [
             'sucursales' => $sucursales,
@@ -52,17 +76,19 @@ class SucursalController extends Controller
 
     /*
     |--------------------------------------------------------------------------
-    | Formulario para crear una sucursal
+    | Formulario de creación
     |--------------------------------------------------------------------------
     */
     public function create()
     {
-        return view('admin.sucursales.create');
+        return view('admin.sucursales.create', [
+            'cadenas' => self::CADENAS,
+        ]);
     }
 
     /*
     |--------------------------------------------------------------------------
-    | Guardar nueva sucursal con ID numérico
+    | Guardar nueva sucursal
     |--------------------------------------------------------------------------
     */
     public function store(Request $request)
@@ -83,13 +109,24 @@ class SucursalController extends Controller
                 'string',
                 'max:100',
             ],
+            'cadena_id' => [
+                'required',
+                'integer',
+                Rule::in(array_keys(self::CADENAS)),
+            ],
         ]);
 
         /*
-         * Incrementamos el contador de manera atómica.
-         *
-         * El contador debe existir previamente
-         * en la colección "contadores".
+         * Convertir el identificador seleccionado
+         * en un subdocumento embebido.
+         */
+        $cadenaId = (int) $datos['cadena_id'];
+        unset($datos['cadena_id']);
+
+        $datos['cadena'] = $this->obtenerCadena($cadenaId);
+
+        /*
+         * Generación atómica del ID numérico.
          */
         $contador = DB::connection('mongodb')
             ->getCollection('contadores')
@@ -108,32 +145,19 @@ class SucursalController extends Controller
             );
         }
 
-        /*
-         * Asignamos el nuevo identificador numérico.
-         */
         $datos['_id'] = (int) $contador['secuencia'];
-
-        /*
-         * Toda sucursal nueva comienza activa.
-         */
         $datos['activo'] = true;
 
-        /*
-         * Guardamos la nueva sucursal.
-         */
         Sucursal::create($datos);
 
         return redirect()
             ->route('admin.sucursales.index')
-            ->with(
-                'success',
-                'Sucursal registrada correctamente.'
-            );
+            ->with('success', 'Sucursal registrada correctamente.');
     }
 
     /*
     |--------------------------------------------------------------------------
-    | Formulario para editar una sucursal
+    | Formulario de edición
     |--------------------------------------------------------------------------
     */
     public function edit($id)
@@ -142,6 +166,7 @@ class SucursalController extends Controller
 
         return view('admin.sucursales.edit', [
             'sucursal' => $sucursal,
+            'cadenas' => self::CADENAS,
         ]);
     }
 
@@ -170,16 +195,23 @@ class SucursalController extends Controller
                 'string',
                 'max:100',
             ],
+            'cadena_id' => [
+                'required',
+                'integer',
+                Rule::in(array_keys(self::CADENAS)),
+            ],
         ]);
+
+        $cadenaId = (int) $datos['cadena_id'];
+        unset($datos['cadena_id']);
+
+        $datos['cadena'] = $this->obtenerCadena($cadenaId);
 
         $sucursal->update($datos);
 
         return redirect()
             ->route('admin.sucursales.index')
-            ->with(
-                'success',
-                'Sucursal actualizada correctamente.'
-            );
+            ->with('success', 'Sucursal actualizada correctamente.');
     }
 
     /*
@@ -191,11 +223,7 @@ class SucursalController extends Controller
     {
         $sucursal = $this->buscarSucursal($id);
 
-        /*
-         * Invertimos el estado actual.
-         */
         $sucursal->activo = !$sucursal->activo;
-
         $sucursal->save();
 
         $mensaje = $sucursal->activo
@@ -204,9 +232,6 @@ class SucursalController extends Controller
 
         return redirect()
             ->route('admin.sucursales.index')
-            ->with(
-                'success',
-                $mensaje
-            );
+            ->with('success', $mensaje);
     }
 }

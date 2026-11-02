@@ -38,7 +38,7 @@
                     </h1>
 
                     <p class="mt-1 text-sm text-zinc-500">
-                        Consulta las sucursales disponibles del supermercado.
+                        Consulta las sucursales disponibles de los supermercados.
                     </p>
                 </div>
 
@@ -48,10 +48,11 @@
 
         {{-- Botón para volver --}}
         <div>
-            <a href="{{ route('dashboard') }}"
-                class="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-700 shadow-sm transition hover:border-zinc-300 hover:bg-zinc-50">
+            <a
+                href="{{ route('dashboard') }}"
+                class="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-700 shadow-sm transition hover:border-zinc-300 hover:bg-zinc-50"
+            >
 
-                {{-- Flecha --}}
                 <svg xmlns="http://www.w3.org/2000/svg"
                     viewBox="0 0 24 24"
                     fill="none"
@@ -104,15 +105,13 @@
                         </div>
 
                         <div>
-
                             <h2 class="text-lg font-bold text-zinc-900">
                                 Sucursales disponibles
                             </h2>
 
                             <p class="mt-0.5 text-sm text-zinc-500">
-                                Revisa la ubicación de cada sucursal.
+                                Revisa la cadena y ubicación de cada sucursal.
                             </p>
-
                         </div>
 
                     </div>
@@ -201,6 +200,10 @@
                                         </th>
 
                                         <th class="px-5 py-4 font-semibold">
+                                            Cadena
+                                        </th>
+
+                                        <th class="px-5 py-4 font-semibold">
                                             Dirección
                                         </th>
 
@@ -268,6 +271,28 @@
                                                     </div>
 
                                                 </div>
+
+                                            </td>
+
+
+                                            {{-- Cadena de supermercado --}}
+                                            <td class="px-5 py-4">
+
+                                                @if (data_get($sucursal->cadena, 'nombre'))
+
+                                                    <span class="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800">
+
+                                                        {{ data_get($sucursal->cadena, 'nombre') }}
+
+                                                    </span>
+
+                                                @else
+
+                                                    <span class="text-sm italic text-zinc-400">
+                                                        Sin asignar
+                                                    </span>
+
+                                                @endif
 
                                             </td>
 

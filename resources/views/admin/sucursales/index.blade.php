@@ -13,7 +13,6 @@
             </p>
         </div>
 
-
         {{-- Navegación --}}
         <div>
             <a
@@ -23,7 +22,6 @@
                 ← Volver a sucursales
             </a>
         </div>
-
 
         {{-- Mensaje de éxito --}}
         @if (session('success'))
@@ -37,11 +35,10 @@
 
         @endif
 
-
         {{-- Contenedor principal --}}
         <div class="rounded-xl border border-neutral-200 bg-white p-6">
 
-            <div class="mb-5 flex items-center justify-between">
+            <div class="mb-5 flex flex-wrap items-center justify-between gap-4">
 
                 <div>
                     <h2 class="text-xl font-semibold text-black">
@@ -53,7 +50,6 @@
                     </p>
                 </div>
 
-
                 {{-- Crear nueva sucursal --}}
                 <a
                     href="{{ route('admin.sucursales.create') }}"
@@ -63,7 +59,6 @@
                 </a>
 
             </div>
-
 
             @if ($sucursales->isEmpty())
 
@@ -90,6 +85,10 @@
                                 </th>
 
                                 <th class="px-4 py-3 font-semibold">
+                                    Cadena
+                                </th>
+
+                                <th class="px-4 py-3 font-semibold">
                                     Dirección
                                 </th>
 
@@ -109,7 +108,6 @@
 
                         </thead>
 
-
                         <tbody class="divide-y divide-neutral-200 bg-white">
 
                             @foreach ($sucursales as $sucursal)
@@ -121,18 +119,34 @@
                                         {{ $sucursal->nombre }}
                                     </td>
 
+                                    {{-- Cadena --}}
+                                    <td class="px-4 py-4">
+
+                                        @if (data_get($sucursal->cadena, 'nombre'))
+
+                                            <span class="inline-flex rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-sm font-semibold text-blue-900">
+                                                {{ data_get($sucursal->cadena, 'nombre') }}
+                                            </span>
+
+                                        @else
+
+                                            <span class="text-sm italic text-zinc-500">
+                                                Sin asignar
+                                            </span>
+
+                                        @endif
+
+                                    </td>
 
                                     {{-- Dirección --}}
                                     <td class="px-4 py-4 text-black">
                                         {{ $sucursal->direccion }}
                                     </td>
 
-
                                     {{-- Comuna --}}
                                     <td class="px-4 py-4 text-black">
                                         {{ $sucursal->comuna }}
                                     </td>
-
 
                                     {{-- Estado --}}
                                     <td class="px-4 py-4">
@@ -159,7 +173,6 @@
 
                                     </td>
 
-
                                     {{-- Acciones --}}
                                     <td class="px-4 py-4">
 
@@ -173,7 +186,6 @@
                                                 Editar
                                             </a>
 
-
                                             {{-- Activar / Desactivar --}}
                                             <form
                                                 method="POST"
@@ -182,7 +194,6 @@
 
                                                 @csrf
                                                 @method('PATCH')
-
 
                                                 @if ($sucursal->activo)
 

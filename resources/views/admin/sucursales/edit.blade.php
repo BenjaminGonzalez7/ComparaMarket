@@ -13,7 +13,6 @@
             </p>
         </div>
 
-
         {{-- Volver --}}
         <div>
             <a
@@ -23,7 +22,6 @@
                 ← Volver a administración de sucursales
             </a>
         </div>
-
 
         {{-- Formulario --}}
         <div class="max-w-3xl rounded-xl border border-neutral-200 bg-white p-6">
@@ -37,6 +35,57 @@
                 @csrf
                 @method('PUT')
 
+                {{-- Cadena de supermercado --}}
+                <div>
+
+                    <label
+                        for="cadena_id"
+                        class="mb-2 block font-semibold text-black"
+                    >
+                        Cadena de supermercado
+                    </label>
+
+                    @php
+                        $cadenaActual = old(
+                            'cadena_id',
+                            data_get($sucursal->cadena, '_id')
+                        );
+                    @endphp
+
+                    <select
+                        id="cadena_id"
+                        name="cadena_id"
+                        required
+                        class="w-full rounded-lg border border-neutral-300 bg-white px-4 py-2 text-black"
+                    >
+                        <option
+                            value=""
+                            disabled
+                            @selected($cadenaActual === null || $cadenaActual === '')
+                        >
+                            Selecciona una cadena
+                        </option>
+
+                        @foreach ($cadenas as $cadenaId => $cadenaNombre)
+                            <option
+                                value="{{ $cadenaId }}"
+                                @selected((string) $cadenaActual === (string) $cadenaId)
+                            >
+                                {{ $cadenaNombre }}
+                            </option>
+                        @endforeach
+                    </select>
+
+                    @error('cadena_id')
+                        <p
+                            class="mt-1 text-sm font-medium"
+                            style="color: #991b1b;"
+                        >
+                            {{ $message }}
+                        </p>
+                    @enderror
+
+                </div>
 
                 {{-- Nombre --}}
                 <div>
@@ -69,7 +118,6 @@
 
                 </div>
 
-
                 {{-- Dirección --}}
                 <div>
 
@@ -100,7 +148,6 @@
                     @enderror
 
                 </div>
-
 
                 {{-- Comuna --}}
                 <div>
@@ -133,9 +180,8 @@
 
                 </div>
 
-
                 {{-- Botones --}}
-                <div class="flex items-center gap-3 pt-2">
+                <div class="flex flex-wrap items-center gap-3 pt-2">
 
                     <button
                         type="submit"

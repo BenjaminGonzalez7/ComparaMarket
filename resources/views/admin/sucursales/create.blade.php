@@ -13,7 +13,6 @@
             </p>
         </div>
 
-
         {{-- Volver --}}
         <div>
             <a
@@ -23,7 +22,6 @@
                 ← Volver a administración de sucursales
             </a>
         </div>
-
 
         {{-- Formulario --}}
         <div class="max-w-3xl rounded-xl border border-neutral-200 bg-white p-6">
@@ -36,6 +34,47 @@
 
                 @csrf
 
+                {{-- Cadena de supermercado --}}
+                <div>
+
+                    <label
+                        for="cadena_id"
+                        class="mb-2 block font-semibold text-black"
+                    >
+                        Cadena de supermercado
+                    </label>
+
+                    <select
+                        id="cadena_id"
+                        name="cadena_id"
+                        required
+                        class="w-full rounded-lg border border-neutral-300 bg-white px-4 py-2 text-black"
+                    >
+                        <option value="" disabled
+                            @selected(old('cadena_id') === null || old('cadena_id') === '')>
+                            Selecciona una cadena
+                        </option>
+
+                        @foreach ($cadenas as $cadenaId => $cadenaNombre)
+                            <option
+                                value="{{ $cadenaId }}"
+                                @selected((string) old('cadena_id') === (string) $cadenaId)
+                            >
+                                {{ $cadenaNombre }}
+                            </option>
+                        @endforeach
+                    </select>
+
+                    @error('cadena_id')
+                        <p
+                            class="mt-1 text-sm font-medium"
+                            style="color: #991b1b;"
+                        >
+                            {{ $message }}
+                        </p>
+                    @enderror
+
+                </div>
 
                 {{-- Nombre --}}
                 <div>
@@ -52,7 +91,7 @@
                         id="nombre"
                         name="nombre"
                         value="{{ old('nombre') }}"
-                        placeholder="Ej: Sucursal Sur"
+                        placeholder="Ej: Líder Centro"
                         required
                         maxlength="150"
                         class="w-full rounded-lg border border-neutral-300 bg-white px-4 py-2 text-black"
@@ -68,7 +107,6 @@
                     @enderror
 
                 </div>
-
 
                 {{-- Dirección --}}
                 <div>
@@ -102,7 +140,6 @@
 
                 </div>
 
-
                 {{-- Comuna --}}
                 <div>
 
@@ -135,9 +172,8 @@
 
                 </div>
 
-
                 {{-- Botones --}}
-                <div class="flex items-center gap-3 pt-2">
+                <div class="flex flex-wrap items-center gap-3 pt-2">
 
                     <button
                         type="submit"

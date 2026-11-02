@@ -21,6 +21,7 @@ class Sucursal extends Model
         'nombre',
         'direccion',
         'comuna',
+        'cadena',
         'activo',
     ];
 
