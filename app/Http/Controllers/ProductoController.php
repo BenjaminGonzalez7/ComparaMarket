@@ -92,13 +92,30 @@ class ProductoController extends Controller
         /*
          * Obtenemos el precio más reciente
          * registrado en cada sucursal.
+         *
+         * Los documentos actuales utilizan
+         * sucursal._id como identificador.
+         *
+         * También aceptamos sucursal.id para
+         * mantener compatibilidad con registros
+         * antiguos.
          */
         $preciosVigentes = $precios
             ->groupBy(function ($precio) {
-                return $precio->sucursal['id'];
+
+                $sucursal = $precio->sucursal ?? [];
+
+                return $sucursal['_id']
+                    ?? $sucursal['id']
+                    ?? 'sin-sucursal-' . $precio->getKey();
+
             })
             ->map(function ($preciosSucursal) {
 
+                /*
+                 * Conservamos el registro más reciente
+                 * de cada sucursal.
+                 */
                 return $preciosSucursal
                     ->sortByDesc(function ($precio) {
                         return $precio->fecha_hora;
@@ -140,6 +157,10 @@ class ProductoController extends Controller
 
         $producto = Producto::findOrFail($id);
 
+        /*
+         * Obtenemos todos los registros históricos
+         * del producto, ordenados por fecha.
+         */
         $historial = Precio::where('producto_id', $id)
             ->orderByDesc('fecha_hora')
             ->orderByDesc('_id')
