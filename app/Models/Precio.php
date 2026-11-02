@@ -6,15 +6,27 @@ use MongoDB\Laravel\Eloquent\Model;
 
 class Precio extends Model
 {
+    /*
+    |--------------------------------------------------------------------------
+    | Configuración de MongoDB
+    |--------------------------------------------------------------------------
+    */
+
     protected $connection = 'mongodb';
 
     protected $table = 'precios';
 
+    protected $primaryKey = '_id';
+
     public $timestamps = false;
 
-    protected $keyType = 'int';
-
     public $incrementing = false;
+
+    /*
+    |--------------------------------------------------------------------------
+    | Campos permitidos
+    |--------------------------------------------------------------------------
+    */
 
     protected $fillable = [
         '_id',
@@ -25,10 +37,19 @@ class Precio extends Model
         'fecha_hora',
     ];
 
+    /*
+    |--------------------------------------------------------------------------
+    | Conversiones de datos
+    |--------------------------------------------------------------------------
+    |
+    | No convertimos _id ni usuario_id a enteros.
+    | Así conservamos los ObjectId de los registros
+    | antiguos y los números de los registros nuevos.
+    |
+    */
+
     protected $casts = [
-        '_id' => 'integer',
         'producto_id' => 'integer',
-        'usuario_id' => 'integer',
         'valor' => 'decimal:2',
         'fecha_hora' => 'datetime',
     ];
@@ -38,12 +59,13 @@ class Precio extends Model
     | Usuario que registró el precio
     |--------------------------------------------------------------------------
     */
+
     public function usuario()
     {
         return $this->belongsTo(
             User::class,
             'usuario_id',
-            'id'
+            '_id'
         );
     }
 }

@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Foundation\Auth\User as Authenticatable;
 use MongoDB\Laravel\Eloquent\Model;
 
 class User extends Model implements \Illuminate\Contracts\Auth\Authenticatable
@@ -15,9 +14,9 @@ class User extends Model implements \Illuminate\Contracts\Auth\Authenticatable
 
     protected $table = 'usuarios';
 
-    public $timestamps = false;
+    protected $primaryKey = '_id';
 
-    protected $keyType = 'int';
+    public $timestamps = false;
 
     public $incrementing = false;
 
@@ -32,9 +31,24 @@ class User extends Model implements \Illuminate\Contracts\Auth\Authenticatable
         'contrasena',
     ];
 
-    protected $casts = [
-        '_id' => 'integer',
-    ];
+    /*
+    |--------------------------------------------------------------------------
+    | Conversiones
+    |--------------------------------------------------------------------------
+    |
+    | No convertimos _id a entero, ya que existen
+    | usuarios históricos con ObjectId y usuarios
+    | nuevos con identificadores numéricos.
+    |
+    */
+
+    protected $casts = [];
+
+    /*
+    |--------------------------------------------------------------------------
+    | Autenticación
+    |--------------------------------------------------------------------------
+    */
 
     public function getAuthPasswordName(): string
     {
@@ -45,6 +59,12 @@ class User extends Model implements \Illuminate\Contracts\Auth\Authenticatable
     {
         return $this->contrasena;
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Datos del usuario
+    |--------------------------------------------------------------------------
+    */
 
     public function getNameAttribute(): string
     {
@@ -65,6 +85,12 @@ class User extends Model implements \Illuminate\Contracts\Auth\Authenticatable
     {
         return strtoupper(substr($this->correo, 0, 1));
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Permisos de administrador
+    |--------------------------------------------------------------------------
+    */
 
     public function esAdministrador(): bool
     {
