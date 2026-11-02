@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 
@@ -43,7 +44,6 @@
                     Inicio
                 </a>
 
-
                 {{-- Productos --}}
                 <a
                     href="{{ route('productos.index') }}"
@@ -54,7 +54,6 @@
                 >
                     Productos
                 </a>
-
 
                 {{-- Sucursales --}}
                 <a
@@ -84,77 +83,106 @@
             </button>
 
 
-            {{-- Usuario --}}
-            <details class="relative">
+            {{-- Usuario autenticado / visitante --}}
+            @auth
 
-                <summary
-                    class="flex cursor-pointer list-none items-center gap-2 rounded-full p-1 pr-2 transition hover:bg-[#f1f5f1]"
-                >
+                <details class="relative">
 
-                    <div
-                        class="flex h-9 w-9 items-center justify-center rounded-full bg-[#087f3e] text-sm font-bold text-white"
+                    <summary
+                        class="flex cursor-pointer list-none items-center gap-2 rounded-full p-1 pr-2 transition hover:bg-[#f1f5f1]"
                     >
-                        {{ auth()->user()->initials() }}
-                    </div>
 
-                    <span class="hidden max-w-[150px] truncate text-sm font-semibold text-[#26352c] md:block">
-                        {{ auth()->user()->correo }}
-                    </span>
+                        <div
+                            class="flex h-9 w-9 items-center justify-center rounded-full bg-[#087f3e] text-sm font-bold text-white"
+                        >
+                            {{ auth()->user()->initials() }}
+                        </div>
 
-                    <span class="text-xs text-[#68756c]">
-                        ▼
-                    </span>
-
-                </summary>
-
-
-                {{-- Menú usuario --}}
-                <div
-                    class="absolute right-0 mt-3 w-64 rounded-xl border border-[#dce7dc] bg-white p-2 shadow-xl"
-                >
-
-                    <div class="border-b border-[#e8eee8] px-3 py-3">
-
-                        <p class="truncate text-sm font-semibold text-[#17251c]">
+                        <span class="hidden max-w-[150px] truncate text-sm font-semibold text-[#26352c] md:block">
                             {{ auth()->user()->correo }}
-                        </p>
+                        </span>
 
-                        <p class="mt-1 text-xs text-[#68756c]">
-                            {{ auth()->user()->rol?->nombre ?? 'usuario' }}
-                        </p>
+                        <span class="text-xs text-[#68756c]">
+                            ▼
+                        </span>
+
+                    </summary>
+
+
+                    {{-- Menú usuario --}}
+                    <div
+                        class="absolute right-0 mt-3 w-64 rounded-xl border border-[#dce7dc] bg-white p-2 shadow-xl"
+                    >
+
+                        <div class="border-b border-[#e8eee8] px-3 py-3">
+
+                            <p class="truncate text-sm font-semibold text-[#17251c]">
+                                {{ auth()->user()->correo }}
+                            </p>
+
+                            <p class="mt-1 text-xs text-[#68756c]">
+                                {{ auth()->user()->rol?->nombre ?? 'usuario' }}
+                            </p>
+
+                        </div>
+
+
+                        {{-- Configuración --}}
+                        <a
+                            href="{{ route('profile.edit') }}"
+                            class="mt-1 block rounded-lg px-3 py-2 text-sm font-medium text-[#536158] hover:bg-[#f1f5f1] hover:text-[#087f3e]"
+                        >
+                            ⚙ Configuración
+                        </a>
+
+
+                        {{-- Cerrar sesión --}}
+                        <form
+                            method="POST"
+                            action="{{ route('logout') }}"
+                        >
+
+                            @csrf
+
+                            <button
+                                type="submit"
+                                class="mt-1 w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-[#9a4542] hover:bg-[#fff1ef]"
+                            >
+                                ↪ Cerrar sesión
+                            </button>
+
+                        </form>
 
                     </div>
 
+                </details>
 
-                    {{-- Configuración --}}
+            @else
+
+                {{-- Acceso para visitantes --}}
+                <div class="flex items-center gap-2">
+
                     <a
-                        href="{{ route('profile.edit') }}"
-                        class="mt-1 block rounded-lg px-3 py-2 text-sm font-medium text-[#536158] hover:bg-[#f1f5f1] hover:text-[#087f3e]"
+                        href="{{ route('login') }}"
+                        class="rounded-xl border border-[#d9e3d5] bg-white px-3 py-2 text-sm font-semibold text-[#34402b] transition hover:bg-[#f1f6ee] sm:px-4"
                     >
-                        ⚙ Configuración
+                        Iniciar sesión
                     </a>
 
+                    @if (Route::has('register'))
 
-                    {{-- Cerrar sesión --}}
-                    <form
-                        method="POST"
-                        action="{{ route('logout') }}"
-                    >
-
-                        @csrf
-
-                        <button
-                            type="submit"
-                            class="mt-1 w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-[#9a4542] hover:bg-[#fff1ef]"
+                        <a
+                            href="{{ route('register') }}"
+                            class="rounded-xl bg-[#087f3e] px-3 py-2 text-sm font-semibold text-white transition hover:bg-[#066d35] sm:px-4"
                         >
-                            ↪ Cerrar sesión
-                        </button>
+                            Registrarse
+                        </a>
 
-                    </form>
+                    @endif
 
                 </div>
 
-            </details>
+            @endauth
 
         </div>
 
