@@ -16,6 +16,8 @@ class User extends Model implements \Illuminate\Contracts\Auth\Authenticatable
 
     protected $primaryKey = '_id';
 
+    protected $keyType = 'int';
+
     public $timestamps = false;
 
     public $incrementing = false;
@@ -36,9 +38,8 @@ class User extends Model implements \Illuminate\Contracts\Auth\Authenticatable
     | Conversiones
     |--------------------------------------------------------------------------
     |
-    | No convertimos _id a entero, ya que existen
-    | usuarios históricos con ObjectId y usuarios
-    | nuevos con identificadores numéricos.
+    | Los usuarios migrados utilizan identificadores
+    | numéricos como clave primaria.
     |
     */
 

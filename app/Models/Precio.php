@@ -18,6 +18,8 @@ class Precio extends Model
 
     protected $primaryKey = '_id';
 
+    protected $keyType = 'int';
+
     public $timestamps = false;
 
     public $incrementing = false;
@@ -42,9 +44,9 @@ class Precio extends Model
     | Conversiones de datos
     |--------------------------------------------------------------------------
     |
-    | No convertimos _id ni usuario_id a enteros.
-    | Así conservamos los ObjectId de los registros
-    | antiguos y los números de los registros nuevos.
+    | Los identificadores principales son numéricos.
+    | El subdocumento sucursal mantiene su estructura
+    | y el valor conserva su tratamiento decimal.
     |
     */
 
