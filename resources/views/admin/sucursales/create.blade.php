@@ -1,193 +1,340 @@
-<x-layouts::app :title="__('Nueva sucursal')">
 
-    <div class="flex h-full w-full flex-1 flex-col gap-6">
+@extends('layouts.public')
 
-        {{-- Encabezado --}}
+@section('title', 'Nueva sucursal | ComparaMarket')
+
+@include('admin.partials.panel-styles')
+
+@section('content')
+
+<style>
+    /*
+    |--------------------------------------------------------------------------
+    | Formulario administrativo
+    | Misma estética que Crear y Editar producto.
+    |--------------------------------------------------------------------------
+    */
+
+    .cm-admin-form-body {
+        padding: 30px;
+    }
+
+    .cm-admin-form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 24px;
+    }
+
+    .cm-admin-form-field {
+        min-width: 0;
+    }
+
+    .cm-admin-form-field--full {
+        grid-column: 1 / -1;
+    }
+
+    .cm-admin-form-label {
+        display: block;
+        margin-bottom: 9px;
+        color: #3d4530;
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    .cm-admin-form-required {
+        color: #a0443e;
+    }
+
+    .cm-admin-form-control {
+        display: block;
+        width: 100%;
+        min-height: 44px;
+        padding: 12px 14px;
+        border: 1px solid #dfdbd1;
+        border-radius: 9px;
+        background: #fff;
+        color: #3d4530;
+        font: inherit;
+        font-size: 13px;
+        outline: none;
+        transition: border-color .2s, box-shadow .2s;
+    }
+
+    .cm-admin-form-control:focus {
+        border-color: #3d4530;
+        box-shadow: 0 0 0 3px rgba(61, 69, 48, .10);
+    }
+
+    .cm-admin-form-control::placeholder {
+        color: #a3a095;
+    }
+
+    .cm-admin-form-help {
+        margin-top: 8px;
+        color: #797969;
+        font-size: 12px;
+    }
+
+    .cm-admin-form-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 12px;
+        margin-top: 28px;
+        padding-top: 24px;
+        border-top: 1px solid #e7e2d8;
+    }
+
+    .cm-admin-form-errors {
+        margin-bottom: 24px;
+        padding: 16px 20px;
+        border: 1px solid #e7beb8;
+        border-radius: 10px;
+        background: #fff2ef;
+        color: #923e37;
+        font-size: 13px;
+    }
+
+    .cm-admin-form-errors ul {
+        margin: 8px 0 0;
+        padding-left: 20px;
+        list-style: disc;
+    }
+
+    @media (max-width: 700px) {
+        .cm-admin-form-body {
+            padding: 20px;
+        }
+
+        .cm-admin-form-grid {
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        .cm-admin-form-field--full {
+            grid-column: auto;
+        }
+
+        .cm-admin-form-actions {
+            flex-direction: column-reverse;
+        }
+
+        .cm-admin-form-actions .cm-admin-btn {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+</style>
+
+<div class="cm-admin-page">
+
+    {{-- Encabezado --}}
+    <header class="cm-admin-top">
+
         <div>
-            <h1 class="text-2xl font-bold text-zinc-900 dark:text-white">
+            <span class="cm-admin-eyebrow">
+                Administración / Sucursales
+            </span>
+
+            <h1 class="cm-admin-title">
                 Nueva sucursal
             </h1>
 
-            <p class="mt-1 text-zinc-600 dark:text-zinc-400">
-                Registra una nueva sucursal en ComparaMarket.
+            <p class="cm-admin-description">
+                Agrega una nueva sucursal de supermercado
+                a ComparaMarket.
             </p>
         </div>
 
-        {{-- Volver --}}
-        <div>
+        <div class="cm-admin-top-actions">
+
             <a
                 href="{{ route('admin.sucursales.index') }}"
-                class="inline-flex items-center rounded-lg border border-neutral-300 bg-white px-4 py-2 font-semibold text-black hover:bg-zinc-100"
+                class="cm-admin-btn cm-admin-btn--light"
             >
-                ← Volver a administración de sucursales
+                ← Volver a sucursales
             </a>
+
         </div>
 
-        {{-- Formulario --}}
-        <div class="max-w-3xl rounded-xl border border-neutral-200 bg-white p-6">
+    </header>
+
+    {{-- Formulario principal --}}
+    <section class="cm-admin-panel">
+
+        <div class="cm-admin-toolbar">
+
+            <div>
+                <h2 class="cm-admin-toolbar-title">
+                    Información de la sucursal
+                </h2>
+
+                <p class="cm-admin-toolbar-note">
+                    Completa los datos para registrar una
+                    nueva sucursal de supermercado.
+                </p>
+            </div>
+
+        </div>
+
+        <div class="cm-admin-form-body">
+
+            {{-- Errores de validación --}}
+            @if ($errors->any())
+
+                <div class="cm-admin-form-errors">
+
+                    <strong>
+                        No se pudo registrar la sucursal.
+                    </strong>
+
+                    <ul>
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+
+                </div>
+
+            @endif
 
             <form
                 method="POST"
                 action="{{ route('admin.sucursales.store') }}"
-                class="flex flex-col gap-5"
             >
 
                 @csrf
 
-                {{-- Cadena de supermercado --}}
-                <div>
+                <div class="cm-admin-form-grid">
 
-                    <label
-                        for="cadena_id"
-                        class="mb-2 block font-semibold text-black"
-                    >
-                        Cadena de supermercado
-                    </label>
+                    {{-- Cadena de supermercado --}}
+                    <div class="cm-admin-form-field">
 
-                    <select
-                        id="cadena_id"
-                        name="cadena_id"
-                        required
-                        class="w-full rounded-lg border border-neutral-300 bg-white px-4 py-2 text-black"
-                    >
-                        <option value="" disabled
-                            @selected(old('cadena_id') === null || old('cadena_id') === '')>
-                            Selecciona una cadena
-                        </option>
+                        <label
+                            for="cadena_id"
+                            class="cm-admin-form-label"
+                        >
+                            Cadena de supermercado
+                            <span class="cm-admin-form-required">*</span>
+                        </label>
 
-                        @foreach ($cadenas as $cadenaId => $cadenaNombre)
-                            <option
-                                value="{{ $cadenaId }}"
-                                @selected((string) old('cadena_id') === (string) $cadenaId)
-                            >
-                                {{ $cadenaNombre }}
+                        <select
+                            id="cadena_id"
+                            name="cadena_id"
+                            class="cm-admin-form-control"
+                            required
+                        >
+
+                            <option value="">
+                                Selecciona una cadena
                             </option>
-                        @endforeach
-                    </select>
 
-                    @error('cadena_id')
-                        <p
-                            class="mt-1 text-sm font-medium"
-                            style="color: #991b1b;"
+                            @foreach ($cadenas as $cadenaId => $cadenaNombre)
+
+                                <option
+                                    value="{{ $cadenaId }}"
+                                    @selected(
+                                        (string) old('cadena_id') === (string) $cadenaId
+                                    )
+                                >
+                                    {{ $cadenaNombre }}
+                                </option>
+
+                            @endforeach
+
+                        </select>
+
+                    </div>
+
+                    {{-- Nombre de la sucursal --}}
+                    <div class="cm-admin-form-field">
+
+                        <label
+                            for="nombre"
+                            class="cm-admin-form-label"
                         >
-                            {{ $message }}
-                        </p>
-                    @enderror
+                            Nombre de la sucursal
+                            <span class="cm-admin-form-required">*</span>
+                        </label>
 
-                </div>
-
-                {{-- Nombre --}}
-                <div>
-
-                    <label
-                        for="nombre"
-                        class="mb-2 block font-semibold text-black"
-                    >
-                        Nombre
-                    </label>
-
-                    <input
-                        type="text"
-                        id="nombre"
-                        name="nombre"
-                        value="{{ old('nombre') }}"
-                        placeholder="Ej: Líder Centro"
-                        required
-                        maxlength="150"
-                        class="w-full rounded-lg border border-neutral-300 bg-white px-4 py-2 text-black"
-                    >
-
-                    @error('nombre')
-                        <p
-                            class="mt-1 text-sm font-medium"
-                            style="color: #991b1b;"
+                        <input
+                            type="text"
+                            id="nombre"
+                            name="nombre"
+                            value="{{ old('nombre') }}"
+                            maxlength="150"
+                            placeholder="Ej: Líder Centro"
+                            class="cm-admin-form-control"
+                            required
                         >
-                            {{ $message }}
-                        </p>
-                    @enderror
 
-                </div>
+                    </div>
 
-                {{-- Dirección --}}
-                <div>
+                    {{-- Dirección --}}
+                    <div class="cm-admin-form-field">
 
-                    <label
-                        for="direccion"
-                        class="mb-2 block font-semibold text-black"
-                    >
-                        Dirección
-                    </label>
-
-                    <input
-                        type="text"
-                        id="direccion"
-                        name="direccion"
-                        value="{{ old('direccion') }}"
-                        placeholder="Ej: Av. Principal 789"
-                        required
-                        maxlength="255"
-                        class="w-full rounded-lg border border-neutral-300 bg-white px-4 py-2 text-black"
-                    >
-
-                    @error('direccion')
-                        <p
-                            class="mt-1 text-sm font-medium"
-                            style="color: #991b1b;"
+                        <label
+                            for="direccion"
+                            class="cm-admin-form-label"
                         >
-                            {{ $message }}
-                        </p>
-                    @enderror
+                            Dirección
+                            <span class="cm-admin-form-required">*</span>
+                        </label>
 
-                </div>
-
-                {{-- Comuna --}}
-                <div>
-
-                    <label
-                        for="comuna"
-                        class="mb-2 block font-semibold text-black"
-                    >
-                        Comuna
-                    </label>
-
-                    <input
-                        type="text"
-                        id="comuna"
-                        name="comuna"
-                        value="{{ old('comuna') }}"
-                        placeholder="Ej: Quilpué"
-                        required
-                        maxlength="100"
-                        class="w-full rounded-lg border border-neutral-300 bg-white px-4 py-2 text-black"
-                    >
-
-                    @error('comuna')
-                        <p
-                            class="mt-1 text-sm font-medium"
-                            style="color: #991b1b;"
+                        <input
+                            type="text"
+                            id="direccion"
+                            name="direccion"
+                            value="{{ old('direccion') }}"
+                            maxlength="255"
+                            placeholder="Ej: Av. Principal 123"
+                            class="cm-admin-form-control"
+                            required
                         >
-                            {{ $message }}
-                        </p>
-                    @enderror
+
+                    </div>
+
+                    {{-- Comuna --}}
+                    <div class="cm-admin-form-field">
+
+                        <label
+                            for="comuna"
+                            class="cm-admin-form-label"
+                        >
+                            Comuna
+                            <span class="cm-admin-form-required">*</span>
+                        </label>
+
+                        <input
+                            type="text"
+                            id="comuna"
+                            name="comuna"
+                            value="{{ old('comuna') }}"
+                            maxlength="100"
+                            placeholder="Ej: Quilpué"
+                            class="cm-admin-form-control"
+                            required
+                        >
+
+                    </div>
 
                 </div>
 
                 {{-- Botones --}}
-                <div class="flex flex-wrap items-center gap-3 pt-2">
-
-                    <button
-                        type="submit"
-                        class="rounded-lg bg-zinc-800 px-5 py-2 font-semibold text-white hover:bg-zinc-700"
-                    >
-                        Guardar sucursal
-                    </button>
+                <div class="cm-admin-form-actions">
 
                     <a
                         href="{{ route('admin.sucursales.index') }}"
-                        class="rounded-lg border border-neutral-300 bg-white px-5 py-2 font-semibold text-black hover:bg-zinc-100"
+                        class="cm-admin-btn cm-admin-btn--light"
                     >
                         Cancelar
                     </a>
+
+                    <button
+                        type="submit"
+                        class="cm-admin-btn cm-admin-btn--primary"
+                    >
+                        + Guardar sucursal
+                    </button>
 
                 </div>
 
@@ -195,6 +342,8 @@
 
         </div>
 
-    </div>
+    </section>
 
-</x-layouts::app>
+</div>
+
+@endsection

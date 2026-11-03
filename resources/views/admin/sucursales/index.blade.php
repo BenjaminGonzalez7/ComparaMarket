@@ -1,242 +1,232 @@
-<x-layouts::app :title="__('Administrar sucursales')">
 
-    <div class="flex h-full w-full flex-1 flex-col gap-6">
+@extends('layouts.public')
 
-        {{-- Encabezado --}}
+@section('title', 'Administrar sucursales | ComparaMarket')
+
+@include('admin.partials.panel-styles')
+
+@section('content')
+@php
+    $total = $sucursales->count();
+    $activas = $sucursales->filter(
+        fn ($sucursal) => (bool) ($sucursal->activo ?? false)
+    )->count();
+@endphp
+
+<div class="cm-admin-page">
+
+    <header class="cm-admin-top">
         <div>
-            <h1 class="text-2xl font-bold text-zinc-900 dark:text-white">
-                Administración de sucursales
+            <span class="cm-admin-eyebrow">
+                Administración / Sucursales
+            </span>
+
+            <h1 class="cm-admin-title">
+                Gestionar sucursales
             </h1>
 
-            <p class="mt-1 text-zinc-600 dark:text-zinc-400">
-                Gestiona las sucursales disponibles en ComparaMarket.
+            <p class="cm-admin-description">
+                Administra las sucursales y mantén actualizada
+                su información en ComparaMarket.
             </p>
         </div>
 
-        {{-- Navegación --}}
-        <div>
+        <div class="cm-admin-top-actions">
             <a
-                href="{{ route('sucursales.index') }}"
-                class="inline-flex items-center rounded-lg border border-neutral-300 bg-white px-4 py-2 font-semibold text-black hover:bg-zinc-100"
+                href="{{ route('admin.productos.index') }}"
+                class="cm-admin-btn cm-admin-btn--light"
             >
-                ← Volver a sucursales
+                Gestionar productos
+            </a>
+
+            <a
+                href="{{ route('admin.sucursales.create') }}"
+                class="cm-admin-btn cm-admin-btn--primary"
+            >
+                + Nueva sucursal
+            </a>
+        </div>
+    </header>
+
+    @if (session('success'))
+        <div class="cm-admin-alert cm-admin-alert--success">
+            {{ session('success') }}
+        </div>
+    @endif
+
+    @if (session('error'))
+        <div class="cm-admin-alert cm-admin-alert--error">
+            {{ session('error') }}
+        </div>
+    @endif
+
+    <div class="cm-admin-statline">
+        <span class="cm-admin-stat">
+            <strong>{{ $total }}</strong> sucursales
+        </span>
+
+        <span class="cm-admin-stat">
+            <strong>{{ $activas }}</strong> activas
+        </span>
+
+        <span class="cm-admin-stat">
+            <strong>{{ $total - $activas }}</strong> inactivas
+        </span>
+    </div>
+
+    <section class="cm-admin-panel" data-cm-admin-panel>
+
+        <div class="cm-admin-toolbar">
+            <div>
+                <h2 class="cm-admin-toolbar-title">
+                    Sucursales registradas
+                </h2>
+
+                <p class="cm-admin-toolbar-note">
+                    Consulta direcciones, comunas y estados.
+                </p>
+            </div>
+
+            <div class="cm-admin-filters">
+                <input
+                    type="search"
+                    class="cm-admin-input"
+                    placeholder="Buscar sucursal, comuna o dirección..."
+                    aria-label="Buscar sucursales"
+                    data-cm-admin-search
+                >
+
+                <select
+                    class="cm-admin-select"
+                    aria-label="Filtrar sucursales por estado"
+                    data-cm-admin-status
+                >
+                    <option value="todos">Todos los estados</option>
+                    <option value="activo">Activas</option>
+                    <option value="inactivo">Inactivas</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="cm-admin-table-scroll">
+            <table class="cm-admin-table">
+                <thead>
+                    <tr>
+                        <th>Sucursal</th>
+                        <th>Cadena</th>
+                        <th>Dirección</th>
+                        <th>Comuna</th>
+                        <th>Estado</th>
+                        <th class="cm-admin-action-col">Acciones</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach ($sucursales as $sucursal)
+                        @php
+                            $activa = (bool) ($sucursal->activo ?? false);
+
+                            $cadena = data_get(
+                                $sucursal,
+                                'cadena.nombre'
+                            );
+
+                            if (!$cadena && is_string($sucursal->cadena ?? null)) {
+                                $cadena = $sucursal->cadena;
+                            }
+
+                            $cadena = $cadena ?: 'Sin asignar';
+                        @endphp
+
+                        <tr
+                            data-cm-admin-row
+                            data-status="{{ $activa ? 'activo' : 'inactivo' }}"
+                            data-admin-search="{{ ($sucursal->nombre ?? '') . ' ' . $cadena . ' ' . ($sucursal->direccion ?? '') . ' ' . ($sucursal->comuna ?? '') }}"
+                        >
+                            <td>
+                                <div class="cm-admin-entity">
+                                    <span class="cm-admin-entity-icon">
+                                        ⌂
+                                    </span>
+
+                                    <span class="cm-admin-entity-name">
+                                        {{ $sucursal->nombre ?? 'Sin nombre' }}
+                                    </span>
+                                </div>
+                            </td>
+
+                            <td class="cm-admin-muted">
+                                {{ $cadena }}
+                            </td>
+
+                            <td>
+                                {{ $sucursal->direccion ?: '—' }}
+                            </td>
+
+                            <td>
+                                {{ $sucursal->comuna ?: '—' }}
+                            </td>
+
+                            <td>
+                                <span class="cm-admin-status {{ $activa ? 'cm-admin-status--on' : 'cm-admin-status--off' }}">
+                                    {{ $activa ? '● Activa' : '● Inactiva' }}
+                                </span>
+                            </td>
+
+                            <td class="cm-admin-action-col">
+                                <div class="cm-admin-actions">
+
+                                    <a
+                                        href="{{ route('admin.sucursales.edit', (string) $sucursal->getKey()) }}"
+                                        class="cm-admin-btn cm-admin-btn--light cm-admin-btn--small"
+                                    >
+                                        Editar
+                                    </a>
+
+                                    <form
+                                        method="POST"
+                                        action="{{ route('admin.sucursales.estado', (string) $sucursal->getKey()) }}"
+
+                                    >
+                                        @csrf
+                                        @method('PATCH')
+
+                                        <button
+                                            type="submit"
+                                            class="cm-admin-btn cm-admin-btn--small {{ $activa ? 'cm-admin-btn--danger' : 'cm-admin-btn--success' }}"
+                                        >
+                                            {{ $activa ? 'Desactivar' : 'Activar' }}
+                                        </button>
+                                    </form>
+
+                                </div>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+
+        <div
+            class="cm-admin-empty"
+            data-cm-admin-empty
+            hidden
+        >
+            No se encontraron sucursales.
+        </div>
+
+        <div class="cm-admin-foot">
+            <span>
+                Mostrando
+                <strong data-cm-admin-visible>{{ $total }}</strong>
+                de {{ $total }} sucursales
+            </span>
+
+            <a href="{{ route('sucursales.index') }}">
+                Ver sucursales públicas
             </a>
         </div>
 
-        {{-- Mensaje de éxito --}}
-        @if (session('success'))
-
-            <div
-                class="rounded-lg border border-green-300 bg-green-50 p-4 font-semibold"
-                style="color: #166534;"
-            >
-                {{ session('success') }}
-            </div>
-
-        @endif
-
-        {{-- Contenedor principal --}}
-        <div class="rounded-xl border border-neutral-200 bg-white p-6">
-
-            <div class="mb-5 flex flex-wrap items-center justify-between gap-4">
-
-                <div>
-                    <h2 class="text-xl font-semibold text-black">
-                        Sucursales
-                    </h2>
-
-                    <p class="mt-1 text-sm text-zinc-600">
-                        Se muestran sucursales activas e inactivas.
-                    </p>
-                </div>
-
-                {{-- Crear nueva sucursal --}}
-                <a
-                    href="{{ route('admin.sucursales.create') }}"
-                    class="inline-flex items-center rounded-lg bg-zinc-800 px-5 py-2 font-semibold text-white hover:bg-zinc-700"
-                >
-                    + Nueva sucursal
-                </a>
-
-            </div>
-
-            @if ($sucursales->isEmpty())
-
-                <div class="rounded-lg border border-neutral-200 p-6">
-
-                    <p class="text-center text-zinc-600">
-                        No existen sucursales registradas.
-                    </p>
-
-                </div>
-
-            @else
-
-                <div class="overflow-x-auto rounded-lg border border-neutral-300">
-
-                    <table class="w-full text-left">
-
-                        <thead class="bg-zinc-800">
-
-                            <tr class="text-white">
-
-                                <th class="px-4 py-3 font-semibold">
-                                    Sucursal
-                                </th>
-
-                                <th class="px-4 py-3 font-semibold">
-                                    Cadena
-                                </th>
-
-                                <th class="px-4 py-3 font-semibold">
-                                    Dirección
-                                </th>
-
-                                <th class="px-4 py-3 font-semibold">
-                                    Comuna
-                                </th>
-
-                                <th class="px-4 py-3 font-semibold">
-                                    Estado
-                                </th>
-
-                                <th class="px-4 py-3 font-semibold">
-                                    Acciones
-                                </th>
-
-                            </tr>
-
-                        </thead>
-
-                        <tbody class="divide-y divide-neutral-200 bg-white">
-
-                            @foreach ($sucursales as $sucursal)
-
-                                <tr class="bg-white text-black transition hover:bg-zinc-100">
-
-                                    {{-- Nombre --}}
-                                    <td class="px-4 py-4 font-medium text-black">
-                                        {{ $sucursal->nombre }}
-                                    </td>
-
-                                    {{-- Cadena --}}
-                                    <td class="px-4 py-4">
-
-                                        @if (data_get($sucursal->cadena, 'nombre'))
-
-                                            <span class="inline-flex rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-sm font-semibold text-blue-900">
-                                                {{ data_get($sucursal->cadena, 'nombre') }}
-                                            </span>
-
-                                        @else
-
-                                            <span class="text-sm italic text-zinc-500">
-                                                Sin asignar
-                                            </span>
-
-                                        @endif
-
-                                    </td>
-
-                                    {{-- Dirección --}}
-                                    <td class="px-4 py-4 text-black">
-                                        {{ $sucursal->direccion }}
-                                    </td>
-
-                                    {{-- Comuna --}}
-                                    <td class="px-4 py-4 text-black">
-                                        {{ $sucursal->comuna }}
-                                    </td>
-
-                                    {{-- Estado --}}
-                                    <td class="px-4 py-4">
-
-                                        @if ($sucursal->activo)
-
-                                            <span
-                                                class="inline-flex rounded-full border border-green-300 bg-green-50 px-3 py-1 text-sm font-semibold"
-                                                style="color: #166534;"
-                                            >
-                                                Activa
-                                            </span>
-
-                                        @else
-
-                                            <span
-                                                class="inline-flex rounded-full border border-red-300 bg-red-50 px-3 py-1 text-sm font-semibold"
-                                                style="color: #991b1b;"
-                                            >
-                                                Inactiva
-                                            </span>
-
-                                        @endif
-
-                                    </td>
-
-                                    {{-- Acciones --}}
-                                    <td class="px-4 py-4">
-
-                                        <div class="flex flex-wrap items-center gap-2">
-
-                                            {{-- Editar --}}
-                                            <a
-                                                href="{{ route('admin.sucursales.edit', $sucursal->getKey()) }}"
-                                                class="inline-flex items-center rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-semibold text-black hover:bg-zinc-100"
-                                            >
-                                                Editar
-                                            </a>
-
-                                            {{-- Activar / Desactivar --}}
-                                            <form
-                                                method="POST"
-                                                action="{{ route('admin.sucursales.estado', $sucursal->getKey()) }}"
-                                            >
-
-                                                @csrf
-                                                @method('PATCH')
-
-                                                @if ($sucursal->activo)
-
-                                                    <button
-                                                        type="submit"
-                                                        class="rounded-lg border border-red-300 bg-red-50 px-4 py-2 text-sm font-semibold hover:bg-red-100"
-                                                        style="color: #991b1b;"
-                                                    >
-                                                        Desactivar
-                                                    </button>
-
-                                                @else
-
-                                                    <button
-                                                        type="submit"
-                                                        class="rounded-lg border border-green-300 bg-green-50 px-4 py-2 text-sm font-semibold hover:bg-green-100"
-                                                        style="color: #166534;"
-                                                    >
-                                                        Activar
-                                                    </button>
-
-                                                @endif
-
-                                            </form>
-
-                                        </div>
-
-                                    </td>
-
-                                </tr>
-
-                            @endforeach
-
-                        </tbody>
-
-                    </table>
-
-                </div>
-
-            @endif
-
-        </div>
-
-    </div>
-
-</x-layouts::app>
+    </section>
+</div>
+@endsection

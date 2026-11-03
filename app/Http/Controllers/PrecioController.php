@@ -14,27 +14,59 @@ class PrecioController extends Controller
 {
     /*
     |--------------------------------------------------------------------------
-    | Registrar un nuevo precio
+    | REGISTRAR UN NUEVO PRECIO
     |--------------------------------------------------------------------------
     */
+
     public function store(Request $request, $id)
     {
-        $id = (int) $id;
+        /*
+        |--------------------------------------------------------------------------
+        | 1. NORMALIZAR IDENTIFICADOR DEL PRODUCTO
+        |--------------------------------------------------------------------------
+        |
+        | ComparaMarket utiliza productos con identificadores
+        | numéricos y productos con ObjectId de MongoDB.
+        |
+        */
+
+        $idTexto = (string) $id;
+
+        if (preg_match('/^[a-f0-9]{24}$/i', $idTexto)) {
+
+            $productoId = $idTexto;
+
+        } elseif (ctype_digit($idTexto)) {
+
+            $productoId = (int) $idTexto;
+
+        } else {
+
+            abort(404, 'Identificador de producto no válido.');
+
+        }
 
         /*
-         * Verificar que el producto exista y esté activo.
-         */
+        |--------------------------------------------------------------------------
+        | 2. VERIFICAR QUE EL PRODUCTO ESTÉ ACTIVO
+        |--------------------------------------------------------------------------
+        */
+
         $producto = Producto::where('activo', true)
-            ->findOrFail($id);
+            ->findOrFail($productoId);
 
         /*
-         * Validar los datos del formulario.
-         */
+        |--------------------------------------------------------------------------
+        | 3. VALIDAR LOS DATOS DEL FORMULARIO
+        |--------------------------------------------------------------------------
+        */
+
         $datos = $request->validate([
             'id_sucursal' => [
                 'required',
                 'integer',
             ],
+
             'valor' => [
                 'required',
                 'numeric',
@@ -43,8 +75,15 @@ class PrecioController extends Controller
         ]);
 
         /*
-         * Obtener la sucursal activa.
-         */
+        |--------------------------------------------------------------------------
+        | 4. OBTENER LA SUCURSAL ACTIVA
+        |--------------------------------------------------------------------------
+        |
+        | Las sucursales actuales utilizan identificadores
+        | numéricos. Se conserva este comportamiento.
+        |
+        */
+
         $sucursal = Sucursal::where(
             '_id',
             (int) $datos['id_sucursal']
@@ -54,74 +93,179 @@ class PrecioController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | Obtener identificador del usuario
+        | 5. OBTENER IDENTIFICADOR DEL USUARIO
         |--------------------------------------------------------------------------
         |
-        | Admitimos identificadores numéricos y
-        | ObjectId de usuarios históricos.
+        | Se admiten identificadores numéricos y ObjectId.
         |
         */
+
         $usuarioId = $request->user()->getKey();
 
         if ($usuarioId instanceof ObjectId) {
-            // Mantener ObjectId.
+
+            // Conservar el ObjectId original.
+
         } elseif (is_int($usuarioId)) {
-            // Mantener entero.
+
+            // Conservar el entero original.
+
         } elseif (is_string($usuarioId)) {
-            if (ctype_digit($usuarioId)) {
-                $usuarioId = (int) $usuarioId;
-            } elseif (preg_match('/^[a-f0-9]{24}$/i', $usuarioId)) {
+
+            if (preg_match('/^[a-f0-9]{24}$/i', $usuarioId)) {
+
                 $usuarioId = new ObjectId($usuarioId);
+
+            } elseif (ctype_digit($usuarioId)) {
+
+                $usuarioId = (int) $usuarioId;
+
             } else {
+
                 throw new \RuntimeException(
                     'El identificador del usuario no es válido.'
                 );
+
             }
+
         } else {
+
             throw new \RuntimeException(
                 'El identificador del usuario no es válido.'
             );
+
         }
 
         /*
         |--------------------------------------------------------------------------
-        | Generar identificador numérico para el precio
+        | 6. CONEXIÓN A LAS COLECCIONES DE MONGODB
+        |--------------------------------------------------------------------------
+        */
+
+        $mongo = DB::connection('mongodb')->getMongoDB();
+
+        $coleccionPrecios = $mongo->selectCollection('precios');
+
+        $coleccionContadores = $mongo->selectCollection('contadores');
+
+        /*
+        |--------------------------------------------------------------------------
+        | 7. OBTENER EL MAYOR ID NUMÉRICO EXISTENTE
         |--------------------------------------------------------------------------
         |
-        | La operación atómica evita que dos precios
-        | reciban el mismo identificador.
+        | Buscamos únicamente identificadores numéricos.
+        |
+        | Los documentos que utilicen ObjectId no interfieren
+        | con la secuencia de los precios numéricos.
         |
         */
-        $contador = DB::connection('mongodb')
-            ->getMongoDB()
-            ->selectCollection('contadores')
-            ->findOneAndUpdate(
-                ['_id' => 'precios'],
-                ['$inc' => ['secuencia' => 1]],
-                [
-                    'returnDocument' => FindOneAndUpdate::RETURN_DOCUMENT_AFTER,
-                ]
-            );
 
-        if ($contador === null) {
+        $ultimoPrecioNumerico = $coleccionPrecios->findOne(
+            [
+                '_id' => [
+                    '$type' => ['int', 'long'],
+                ],
+            ],
+            [
+                'sort' => [
+                    '_id' => -1,
+                ],
+                'projection' => [
+                    '_id' => 1,
+                ],
+            ]
+        );
+
+        $ultimoId = $ultimoPrecioNumerico !== null
+            ? (int) $ultimoPrecioNumerico['_id']
+            : 0;
+
+        $ultimoId = max(0, $ultimoId);
+
+        /*
+        |--------------------------------------------------------------------------
+        | 8. INICIALIZAR O SINCRONIZAR EL CONTADOR
+        |--------------------------------------------------------------------------
+        |
+        | Si no existe el documento:
+        |   Se crea automáticamente.
+        |
+        | Si ya existe:
+        |   Se conserva la secuencia más alta.
+        |
+        | Esto impide que el contador vuelva a comenzar
+        | desde 1 cuando ya existen precios registrados.
+        |
+        */
+
+        $coleccionContadores->updateOne(
+            [
+                '_id' => 'precios',
+            ],
+            [
+                '$max' => [
+                    'secuencia' => $ultimoId,
+                ],
+            ],
+            [
+                'upsert' => true,
+            ]
+        );
+
+        /*
+        |--------------------------------------------------------------------------
+        | 9. OBTENER EL SIGUIENTE IDENTIFICADOR
+        |--------------------------------------------------------------------------
+        |
+        | La operación $inc es atómica: dos solicitudes
+        | no obtendrán el mismo número del contador.
+        |
+        */
+
+        $contador = $coleccionContadores->findOneAndUpdate(
+            [
+                '_id' => 'precios',
+            ],
+            [
+                '$inc' => [
+                    'secuencia' => 1,
+                ],
+            ],
+            [
+                'returnDocument' =>
+                    FindOneAndUpdate::RETURN_DOCUMENT_AFTER,
+            ]
+        );
+
+        if (
+            $contador === null ||
+            !isset($contador['secuencia'])
+        ) {
+
             throw new \RuntimeException(
-                'No existe el contador de precios en MongoDB.'
+                'No fue posible generar el identificador del precio.'
             );
+
         }
+
+        $nuevoPrecioId = (int) $contador['secuencia'];
 
         /*
         |--------------------------------------------------------------------------
-        | Guardar el nuevo precio
+        | 10. GUARDAR EL NUEVO PRECIO
         |--------------------------------------------------------------------------
         |
-        | Cada registro es independiente para
-        | conservar el historial de precios.
+        | Cada registro es independiente.
+        |
+        | Los precios anteriores no se sobrescriben,
+        | por lo que pueden consultarse en el historial.
         |
         */
-        Precio::create([
-            '_id' => (int) $contador['secuencia'],
 
-            'producto_id' => (int) $producto->id,
+        Precio::create([
+            '_id' => $nuevoPrecioId,
+
+            'producto_id' => $productoId,
 
             'sucursal' => [
                 '_id' => (int) $sucursal->id,
@@ -137,10 +281,15 @@ class PrecioController extends Controller
         ]);
 
         /*
-         * Regresar al producto con confirmación.
-         */
+        |--------------------------------------------------------------------------
+        | 11. REGRESAR AL PRODUCTO
+        |--------------------------------------------------------------------------
+        */
+
         return redirect()
-            ->route('productos.show', $producto->id)
+            ->route('productos.show', [
+                'id' => $producto->id,
+            ])
             ->with(
                 'success',
                 'Precio registrado correctamente.'

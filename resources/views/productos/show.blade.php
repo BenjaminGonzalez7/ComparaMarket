@@ -1,213 +1,1499 @@
-<x-layouts::app :title="$producto->nombre">
 
-    @php
-        /*
-        |--------------------------------------------------------------------------
-        | Datos para la comparación
-        |--------------------------------------------------------------------------
-        */
+@extends('layouts.public')
 
-        $preciosOrdenados = $preciosVigentes
-            ->sortBy('valor')
-            ->values();
+@section('title', $producto->nombre . ' | ComparaMarket')
 
-        $precioMasBarato = $preciosOrdenados->first();
-        $precioMasCaro = $preciosOrdenados->last();
+@php
+    /*
+    |--------------------------------------------------------------------------
+    | Datos existentes para la comparación
+    |--------------------------------------------------------------------------
+    */
 
-        $ahorro = 0;
+    $preciosOrdenados = $preciosVigentes
+        ->sortBy(fn ($precio) => (float) $precio->valor)
+        ->values();
 
-        if ($precioMasBarato && $precioMasCaro) {
-            $ahorro = (float) $precioMasCaro->valor
-                - (float) $precioMasBarato->valor;
+    $precioMasBarato = $preciosOrdenados->first();
+    $precioMasCaro = $preciosOrdenados->last();
+
+    $ahorro = 0;
+
+    if ($precioMasBarato && $precioMasCaro) {
+        $ahorro = max(
+            0,
+            (float) $precioMasCaro->valor -
+            (float) $precioMasBarato->valor
+        );
+    }
+@endphp
+
+@push('styles')
+<style>
+    /* ========================================
+       CONTENEDOR GENERAL
+       ======================================== */
+
+    .pd-page {
+        width: 100%;
+        max-width: 1520px;
+        margin: 0 auto;
+        padding: 28px 30px 75px;
+        color: #404831;
+    }
+
+    .pd-page a {
+        text-decoration: none;
+    }
+
+    /* ========================================
+       NAVEGACIÓN
+       ======================================== */
+
+    .pd-navigation {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-bottom: 22px;
+    }
+
+    .pd-back,
+    .pd-history {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        min-height: 45px;
+        padding: 11px 18px;
+        border-radius: 11px;
+        font-size: 14px;
+        font-weight: 800;
+        transition: background .2s, transform .2s;
+    }
+
+    .pd-back {
+        border: 1px solid #40483125;
+        background: white;
+        color: #404831;
+    }
+
+    .pd-back:hover {
+        background: #F5E5C6;
+    }
+
+    .pd-history {
+        background: #404831;
+        color: white;
+    }
+
+    .pd-history:hover {
+        background: #54573A;
+        transform: translateY(-2px);
+    }
+
+    /* ========================================
+       PRESENTACIÓN DEL PRODUCTO
+       ======================================== */
+
+    .pd-hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1.2fr) minmax(310px, .8fr);
+        gap: 32px;
+        align-items: stretch;
+        padding: 37px;
+        border-radius: 26px;
+        background: #404831;
+        box-shadow: 0 20px 55px #29302420;
+    }
+
+    .pd-product {
+        display: flex;
+        align-items: center;
+        gap: 30px;
+        min-width: 0;
+    }
+
+    .pd-product-visual {
+        display: grid;
+        place-items: center;
+        width: 190px;
+        min-height: 215px;
+        flex-shrink: 0;
+        border-radius: 21px;
+        background: #F5E5C6;
+    }
+
+    .pd-product-icon {
+        display: grid;
+        place-items: center;
+        width: 112px;
+        height: 112px;
+        border-radius: 27px;
+        background: #FFFDF8;
+        color: #404831;
+        box-shadow: 0 12px 27px #40483118;
+    }
+
+    .pd-product-information {
+        min-width: 0;
+    }
+
+    .pd-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 16px;
+        color: #EBBCA1;
+        font-size: 11px;
+        font-weight: 850;
+        letter-spacing: 1.7px;
+        text-transform: uppercase;
+    }
+
+    .pd-category {
+        display: inline-flex;
+        padding: 7px 12px;
+        border: 1px solid #FFFFFF35;
+        border-radius: 30px;
+        background: #FFFFFF15;
+        color: #F5E5C6;
+        font-size: 12px;
+        font-weight: 750;
+    }
+
+    .pd-product h1 {
+        margin: 16px 0 8px;
+        color: white;
+        font-size: clamp(30px, 3vw, 46px);
+        font-weight: 850;
+        line-height: 1.17;
+        letter-spacing: -1.4px;
+        overflow-wrap: anywhere;
+    }
+
+    .pd-brand {
+        margin: 0;
+        color: #EBBCA1;
+        font-size: 17px;
+    }
+
+    .pd-description {
+        max-width: 660px;
+        margin: 19px 0 0;
+        color: #E9E5D6;
+        font-size: 14px;
+        line-height: 1.8;
+    }
+
+    /* ========================================
+       TARJETA PRINCIPAL DE PRECIO
+       ======================================== */
+
+    .pd-best-card {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 31px;
+        border-radius: 21px;
+        background: #FFFDF8;
+        color: #404831;
+    }
+
+    .pd-best-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+
+    .pd-best-label {
+        color: #747661;
+        font-size: 12px;
+        font-weight: 850;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+    }
+
+    .pd-best-icon {
+        display: grid;
+        place-items: center;
+        width: 43px;
+        height: 43px;
+        border-radius: 12px;
+        background: #E9EEDC;
+        color: #404831;
+    }
+
+    .pd-best-value {
+        margin: 0;
+        color: #404831;
+        font-size: clamp(38px, 4vw, 59px);
+        font-weight: 850;
+        line-height: 1.1;
+        letter-spacing: -2px;
+    }
+
+    .pd-best-description {
+        margin: 10px 0 0;
+        color: #747661;
+        font-size: 14px;
+        line-height: 1.6;
+    }
+
+    .pd-best-branch {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 25px;
+        padding: 14px 15px;
+        border-radius: 11px;
+        background: #EDF2E7;
+        color: #404831;
+        font-size: 14px;
+        font-weight: 800;
+    }
+
+    .pd-best-empty {
+        margin: 0;
+        font-size: 25px;
+        font-weight: 850;
+        line-height: 1.35;
+    }
+
+    /* ========================================
+       INFORMACIÓN DEL PRODUCTO
+       ======================================== */
+
+    .pd-data {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+        margin-top: 22px;
+    }
+
+    .pd-data-card {
+        padding: 22px 25px;
+        border: 1px solid #40483114;
+        border-radius: 16px;
+        background: white;
+    }
+
+    .pd-data-label {
+        display: block;
+        margin-bottom: 8px;
+        color: #898A77;
+        font-size: 11px;
+        font-weight: 850;
+        letter-spacing: 1.2px;
+        text-transform: uppercase;
+    }
+
+    .pd-data-value {
+        display: block;
+        color: #404831;
+        font-size: 17px;
+        font-weight: 800;
+        overflow-wrap: anywhere;
+    }
+
+    /* ========================================
+       RESUMEN DE PRECIOS
+       ======================================== */
+
+    .pd-stats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 20px;
+        margin-top: 22px;
+    }
+
+    .pd-stat-card {
+        padding: 27px;
+        border: 1px solid #40483115;
+        border-radius: 19px;
+        background: white;
+        box-shadow: 0 7px 20px #40483109;
+    }
+
+    .pd-stat-card.featured {
+        border-color: #B2C6A6;
+        background: #EDF3E8;
+    }
+
+    .pd-stat-label {
+        display: block;
+        margin-bottom: 11px;
+        color: #747661;
+        font-size: 13px;
+        font-weight: 750;
+    }
+
+    .pd-stat-value {
+        display: block;
+        margin: 0;
+        color: #404831;
+        font-size: clamp(26px, 2.7vw, 39px);
+        font-weight: 850;
+        letter-spacing: -1px;
+    }
+
+    .pd-stat-description {
+        margin: 11px 0 0;
+        color: #747661;
+        font-size: 13px;
+        line-height: 1.6;
+    }
+
+    /* ========================================
+       ENCABEZADOS DE SECCIONES
+       ======================================== */
+
+    .pd-section {
+        margin-top: 45px;
+    }
+
+    .pd-section-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        flex-wrap: wrap;
+        gap: 20px;
+        margin-bottom: 22px;
+    }
+
+    .pd-section-kicker {
+        display: block;
+        margin-bottom: 10px;
+        color: #9A4542;
+        font-size: 11px;
+        font-weight: 850;
+        letter-spacing: 1.8px;
+        text-transform: uppercase;
+    }
+
+    .pd-section-heading h2 {
+        margin: 0;
+        color: #404831;
+        font-size: clamp(26px, 2.6vw, 35px);
+        font-weight: 850;
+        letter-spacing: -1px;
+    }
+
+    .pd-section-heading p {
+        margin: 9px 0 0;
+        color: #747661;
+        font-size: 14px;
+        line-height: 1.7;
+    }
+
+    .pd-count {
+        padding: 10px 16px;
+        border-radius: 30px;
+        background: #EDEEDC;
+        color: #404831;
+        font-size: 13px;
+        font-weight: 800;
+    }
+
+    /* ========================================
+       TABLA DE COMPARACIÓN
+       ======================================== */
+
+    .pd-table-container {
+        overflow: hidden;
+        border: 1px solid #40483118;
+        border-radius: 20px;
+        background: white;
+        box-shadow: 0 8px 25px #4048310B;
+    }
+
+    .pd-table-scroll {
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    .pd-table {
+        width: 100%;
+        min-width: 750px;
+        border-collapse: collapse;
+        text-align: left;
+    }
+
+    .pd-table thead {
+        background: #404831;
+        color: white;
+    }
+
+    .pd-table th {
+        padding: 19px 20px;
+        font-size: 12px;
+        font-weight: 800;
+        white-space: nowrap;
+    }
+
+    .pd-table td {
+        padding: 21px 20px;
+        border-bottom: 1px solid #40483112;
+        color: #54573A;
+        font-size: 14px;
+        vertical-align: middle;
+    }
+
+    .pd-table tbody tr:last-child td {
+        border-bottom: 0;
+    }
+
+    .pd-table tbody tr:hover {
+        background: #F9F7F0;
+    }
+
+    .pd-table .pd-best-row {
+        background: #EDF3E8;
+    }
+
+    .pd-table .pd-best-row:hover {
+        background: #E6EFDE;
+    }
+
+    .pd-branch-cell {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .pd-branch-icon {
+        display: grid;
+        place-items: center;
+        width: 42px;
+        height: 42px;
+        flex-shrink: 0;
+        border-radius: 12px;
+        background: #F0E8D5;
+        color: #404831;
+    }
+
+    .pd-best-row .pd-branch-icon {
+        background: #D9E6D1;
+    }
+
+    .pd-branch-name {
+        display: block;
+        color: #404831;
+        font-weight: 850;
+    }
+
+    .pd-branch-note {
+        display: block;
+        margin-top: 5px;
+        color: #61835A;
+        font-size: 11px;
+        font-weight: 800;
+    }
+
+    .pd-price {
+        color: #404831;
+        font-size: 20px;
+        font-weight: 850;
+        white-space: nowrap;
+    }
+
+    .pd-price.best {
+        color: #3F7141;
+        font-size: 23px;
+    }
+
+    .pd-badge {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        padding: 7px 11px;
+        border-radius: 30px;
+        background: #E9EEDC;
+        color: #404831;
+        font-size: 11px;
+        font-weight: 850;
+        white-space: nowrap;
+    }
+
+    .pd-badge.expensive {
+        background: #F4E2D8;
+        color: #9A4542;
+    }
+
+    .pd-badge.neutral {
+        background: #F2F0E9;
+        color: #777963;
+    }
+
+    .pd-table-footer {
+        padding: 18px 23px;
+        border-top: 1px solid #40483115;
+        background: #FFFDF8;
+        color: #747661;
+        font-size: 13px;
+        line-height: 1.7;
+    }
+
+    /* ========================================
+       ESTADO SIN PRECIOS
+       ======================================== */
+
+    .pd-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 55px 25px;
+        border: 1px solid #40483117;
+        border-radius: 20px;
+        background: white;
+        text-align: center;
+    }
+
+    .pd-empty-icon {
+        display: grid;
+        place-items: center;
+        width: 75px;
+        height: 75px;
+        margin-bottom: 18px;
+        border-radius: 20px;
+        background: #F0E8D5;
+        color: #404831;
+    }
+
+    .pd-empty h3 {
+        margin: 0 0 10px;
+        font-size: 22px;
+        font-weight: 850;
+    }
+
+    .pd-empty p {
+        max-width: 480px;
+        margin: 0;
+        color: #747661;
+        font-size: 14px;
+        line-height: 1.7;
+    }
+
+    /* ========================================
+       REGISTRAR PRECIO
+       ======================================== */
+
+    .pd-contribute {
+        margin-top: 45px;
+        overflow: hidden;
+        border: 1px solid #D9B9A3;
+        border-radius: 22px;
+        background: #F0DDD0;
+
+        /* Evita que la barra de navegación tape
+           el formulario al desplazarse */
+        scroll-margin-top: 110px;
+    }
+
+    .pd-contribute-summary {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 25px;
+        padding: 31px 37px;
+        cursor: pointer;
+        list-style: none;
+    }
+
+    .pd-contribute-summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .pd-contribute-summary::marker {
+        content: "";
+    }
+
+    .pd-contribute-heading {
+        min-width: 0;
+    }
+
+    .pd-contribute-heading h2 {
+        margin: 0 0 8px;
+        color: #404831;
+        font-size: clamp(23px, 2.5vw, 32px);
+        font-weight: 850;
+        letter-spacing: -.7px;
+    }
+
+    .pd-contribute-heading p {
+        margin: 0;
+        color: #54573A;
+        font-size: 14px;
+        line-height: 1.7;
+    }
+
+    .pd-contribute-button {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+        min-height: 48px;
+        flex-shrink: 0;
+        padding: 12px 21px;
+        border-radius: 11px;
+        background: #404831;
+        color: white;
+        font-size: 14px;
+        font-weight: 800;
+        white-space: nowrap;
+    }
+
+    .pd-contribute[open] .pd-contribute-button {
+        background: #54573A;
+    }
+
+    .pd-contribute-body {
+        padding: 0 37px 35px;
+    }
+
+    .pd-auth-box,
+    .pd-form-box {
+        padding: 29px;
+        border: 1px solid #40483112;
+        border-radius: 16px;
+        background: #FFFDF8;
+    }
+
+    .pd-auth-box {
+        text-align: center;
+    }
+
+    .pd-auth-icon {
+        display: grid;
+        place-items: center;
+        width: 60px;
+        height: 60px;
+        margin: 0 auto 17px;
+        border-radius: 16px;
+        background: #F0E8D5;
+        color: #404831;
+    }
+
+    .pd-auth-box h3,
+    .pd-form-title {
+        margin: 0 0 10px;
+        color: #404831;
+        font-size: 21px;
+        font-weight: 850;
+    }
+
+    .pd-auth-box p {
+        max-width: 550px;
+        margin: 0 auto;
+        color: #747661;
+        font-size: 14px;
+        line-height: 1.75;
+    }
+
+    .pd-auth-actions {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 25px;
+    }
+
+    .pd-button {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        gap: 9px;
+        min-height: 49px;
+        padding: 13px 23px;
+        border: 0;
+        border-radius: 11px;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 800;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background .2s, transform .2s;
+    }
+
+    .pd-button:hover {
+        transform: translateY(-2px);
+    }
+
+    .pd-button-primary {
+        background: #404831;
+        color: white;
+    }
+
+    .pd-button-primary:hover {
+        background: #54573A;
+    }
+
+    .pd-button-secondary {
+        border: 1px solid #40483130;
+        background: white;
+        color: #404831;
+    }
+
+    .pd-button-secondary:hover {
+        background: #F5E5C6;
+    }
+
+    /* ========================================
+       FORMULARIO DE PRECIOS
+       ======================================== */
+
+    .pd-form-description {
+        margin: 0 0 24px;
+        color: #747661;
+        font-size: 14px;
+        line-height: 1.7;
+    }
+
+    .pd-form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+    }
+
+    .pd-form-group {
+        min-width: 0;
+    }
+
+    .pd-form-label {
+        display: block;
+        margin-bottom: 9px;
+        color: #404831;
+        font-size: 14px;
+        font-weight: 800;
+    }
+
+    .pd-form-input {
+        display: block;
+        width: 100%;
+        min-height: 52px;
+        padding: 12px 15px;
+        border: 1px solid #D7D8CC;
+        border-radius: 11px;
+        background: white;
+        color: #404831;
+        font: inherit;
+        font-size: 14px;
+        outline: none;
+        transition: border-color .2s, box-shadow .2s;
+    }
+
+    .pd-form-input:focus {
+        border-color: #9A9A6F;
+        box-shadow: 0 0 0 4px #9A9A6F25;
+    }
+
+    .pd-money-field {
+        position: relative;
+    }
+
+    .pd-money-prefix {
+        position: absolute;
+        top: 50%;
+        left: 16px;
+        transform: translateY(-50%);
+        color: #777963;
+        font-size: 16px;
+        font-weight: 850;
+        pointer-events: none;
+    }
+
+    .pd-money-field .pd-form-input {
+        padding-left: 35px;
+    }
+
+    .pd-form-submit {
+        margin-top: 23px;
+    }
+
+    .pd-field-error {
+        margin: 8px 0 0;
+        color: #9A4542;
+        font-size: 12px;
+        font-weight: 750;
+    }
+
+    /* ========================================
+       MENSAJES DEL SISTEMA
+       ======================================== */
+
+    .pd-alert {
+        margin-top: 22px;
+        padding: 19px 22px;
+        border-radius: 13px;
+        font-size: 14px;
+        line-height: 1.7;
+    }
+
+    .pd-alert-success {
+        border: 1px solid #B2C6A6;
+        background: #EDF3E8;
+        color: #355B35;
+        font-weight: 750;
+    }
+
+    .pd-alert-error {
+        border: 1px solid #D8A49C;
+        background: #FFF0EC;
+        color: #9A4542;
+    }
+
+    .pd-alert-error ul {
+        margin: 10px 0 0;
+        padding-left: 20px;
+        list-style: disc;
+    }
+
+    /* ========================================
+       ACCESIBILIDAD
+       ======================================== */
+
+    .pd-page a:focus-visible,
+    .pd-page button:focus-visible,
+    .pd-page summary:focus-visible {
+        outline: 3px solid #CA7771;
+        outline-offset: 3px;
+    }
+
+    /* ========================================
+       RESPONSIVE TABLETS
+       ======================================== */
+
+    @media (max-width: 1100px) {
+        .pd-hero {
+            grid-template-columns: 1fr;
         }
-    @endphp
 
-    <div class="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5">
+        .pd-product {
+            align-items: center;
+        }
 
-        {{-- =====================================================
-             NAVEGACIÓN
-        ====================================================== --}}
+        .pd-product-visual {
+            width: 175px;
+        }
 
-        <div class="flex flex-wrap items-center justify-between gap-3">
+        .pd-best-card {
+            max-width: none;
+        }
+    }
 
-            <a
-                href="{{ route('productos.index') }}"
-                class="inline-flex items-center gap-2 rounded-xl border border-[#d9e3d5] bg-white px-4 py-2.5 text-sm font-semibold text-[#34402b] shadow-sm transition hover:bg-[#f1f6ee]"
-            >
-                ← Volver a productos
-            </a>
+    /* ========================================
+       RESPONSIVE CELULARES
+       ======================================== */
 
-            <a
-                href="{{ route('productos.historial', $producto->id) }}"
-                class="inline-flex items-center gap-2 rounded-xl bg-[#42502f] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#354126]"
-            >
-                Historial de precios
-            </a>
+    @media (max-width: 700px) {
+        .pd-page {
+            padding: 17px 14px 50px;
+        }
 
-        </div>
+        .pd-navigation {
+            align-items: stretch;
+        }
+
+        .pd-back,
+        .pd-history {
+            flex: 1;
+            text-align: center;
+            font-size: 12px;
+        }
+
+        .pd-hero {
+            gap: 25px;
+            padding: 25px;
+            border-radius: 20px;
+        }
+
+        .pd-product {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 23px;
+        }
+
+        .pd-product-visual {
+            width: 100%;
+            min-height: 170px;
+        }
+
+        .pd-product-icon {
+            width: 96px;
+            height: 96px;
+        }
+
+        .pd-product h1 {
+            font-size: 33px;
+        }
+
+        .pd-best-card {
+            padding: 25px;
+        }
+
+        .pd-best-value {
+            font-size: 42px;
+        }
+
+        .pd-data {
+            grid-template-columns: 1fr;
+            gap: 13px;
+        }
+
+        .pd-stats {
+            grid-template-columns: 1fr;
+            gap: 13px;
+        }
+
+        .pd-stat-card {
+            padding: 23px;
+        }
+
+        .pd-section {
+            margin-top: 35px;
+        }
+
+        .pd-section-heading h2 {
+            font-size: 27px;
+        }
+
+        .pd-table th,
+        .pd-table td {
+            padding: 16px;
+        }
+
+        .pd-contribute {
+            margin-top: 35px;
+        }
+
+        .pd-contribute-summary {
+            flex-direction: column;
+            align-items: stretch;
+            padding: 25px;
+        }
+
+        .pd-contribute-button {
+            width: 100%;
+        }
+
+        .pd-contribute-body {
+            padding: 0 15px 20px;
+        }
+
+        .pd-auth-box,
+        .pd-form-box {
+            padding: 22px;
+        }
+
+        .pd-form-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .pd-auth-actions {
+            flex-direction: column;
+        }
+
+        .pd-auth-actions .pd-button {
+            width: 100%;
+        }
+    }
+</style>
+@endpush
+
+@section('content')
+
+<div class="pd-page">
+
+    {{-- ====================================
+         NAVEGACIÓN
+         ==================================== --}}
+
+    <nav class="pd-navigation" aria-label="Navegación del producto">
+
+        <a href="{{ route('productos.index') }}"
+           class="pd-back">
+            <span aria-hidden="true">←</span>
+            Volver a productos
+        </a>
+
+        <a href="{{ route('productos.historial', $producto->id) }}"
+           class="pd-history">
+            Historial de precios
+            <span aria-hidden="true">→</span>
+        </a>
+
+    </nav>
 
 
-        {{-- =====================================================
-             INFORMACIÓN DEL PRODUCTO
-        ====================================================== --}}
+    {{-- ====================================
+         PRESENTACIÓN PRINCIPAL DEL PRODUCTO
+         ==================================== --}}
 
-        <div class="overflow-hidden rounded-2xl border border-[#dce6d8] bg-white shadow-sm">
+    <section class="pd-hero">
 
-            <div class="grid md:grid-cols-[220px_1fr]">
+        <div class="pd-product">
 
-                <div class="flex min-h-[220px] items-center justify-center bg-[#edf7f0]">
+            <div class="pd-product-visual">
 
-                    <div class="flex h-32 w-32 items-center justify-center rounded-3xl border border-[#dce6d8] bg-white shadow-sm">
+                <div class="pd-product-icon">
 
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            class="h-20 w-20 text-[#159447]"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                            stroke-width="1.5"
-                        >
-                            <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                d="M6 8h12l1 13H5L6 8z"
-                            />
+                    <svg width="58" height="58"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.5"
+                         aria-hidden="true">
 
-                            <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                d="M9 8V6a3 3 0 016 0v2"
-                            />
-                        </svg>
+                        <path stroke-linecap="round"
+                              stroke-linejoin="round"
+                              d="M6 8h12l1 12H5L6 8Z"/>
 
-                    </div>
+                        <path stroke-linecap="round"
+                              stroke-linejoin="round"
+                              d="M9 8V6a3 3 0 0 1 6 0v2"/>
+
+                    </svg>
 
                 </div>
 
-                <div class="p-6 md:p-8">
+            </div>
 
-                    <span class="inline-flex rounded-full bg-[#eaf6ed] px-3 py-1 text-xs font-semibold text-[#24733d]">
+            <div class="pd-product-information">
+
+                <span class="pd-eyebrow">
+                    ComparaMarket / Producto
+                </span>
+
+                <div>
+                    <span class="pd-category">
                         {{ $producto->categoria['nombre'] ?? 'Sin categoría' }}
                     </span>
+                </div>
 
-                    <h1 class="mt-3 text-3xl font-bold tracking-tight text-[#172117]">
-                        {{ $producto->nombre }}
-                    </h1>
+                <h1>{{ $producto->nombre }}</h1>
 
-                    <p class="mt-1 text-base text-[#718071]">
-                        {{ $producto->marca ?? 'Sin marca' }}
+                <p class="pd-brand">
+                    {{ $producto->marca ?? 'Sin marca' }}
+                </p>
+
+                @if ($producto->descripcion)
+
+                    <p class="pd-description">
+                        {{ $producto->descripcion }}
                     </p>
 
-                    <div class="mt-6 grid gap-4 sm:grid-cols-2">
-
-                        <div class="rounded-xl bg-[#f6f9f5] p-4">
-
-                            <p class="text-xs font-medium uppercase tracking-wide text-[#849184]">
-                                Categoría
-                            </p>
-
-                            <p class="mt-1 font-semibold text-[#263126]">
-                                {{ $producto->categoria['nombre'] ?? 'Sin categoría' }}
-                            </p>
-
-                        </div>
-
-                        <div class="rounded-xl bg-[#f6f9f5] p-4">
-
-                            <p class="text-xs font-medium uppercase tracking-wide text-[#849184]">
-                                Código de barra
-                            </p>
-
-                            <p class="mt-1 font-mono text-sm font-semibold text-[#263126]">
-                                {{ $producto->codigo_barra }}
-                            </p>
-
-                        </div>
-
-                    </div>
-
-                    @if ($producto->descripcion)
-
-                        <div class="mt-5">
-
-                            <p class="text-xs font-medium uppercase tracking-wide text-[#849184]">
-                                Descripción
-                            </p>
-
-                            <p class="mt-1 text-sm leading-6 text-[#596659]">
-                                {{ $producto->descripcion }}
-                            </p>
-
-                        </div>
-
-                    @endif
-
-                </div>
+                @endif
 
             </div>
 
         </div>
 
 
-        {{-- =====================================================
-             RESUMEN DE PRECIOS
-        ====================================================== --}}
+        {{-- ====================================
+             MEJOR PRECIO DESTACADO
+             ==================================== --}}
 
-        @if (!$preciosOrdenados->isEmpty())
+        <div class="pd-best-card">
 
-            <div class="grid gap-3 sm:grid-cols-3">
+            <div class="pd-best-top">
 
-                {{-- Precio más barato --}}
+                <span class="pd-best-label">
+                    Mejor precio disponible
+                </span>
 
-                <div class="rounded-2xl border border-[#bfe4c9] bg-[#effaf2] p-5 shadow-sm">
+                <div class="pd-best-icon">
 
-                    <p class="text-xs text-[#718071]">
-                        Mejor precio
-                    </p>
+                    <svg width="25" height="25"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.7"
+                         aria-hidden="true">
 
-                    <p class="mt-1 text-xl font-bold text-[#159447]">
-                        ${{ number_format((float) $precioMasBarato->valor, 0, ',', '.') }}
-                    </p>
+                        <path d="M4 20V11h4v9"/>
+                        <path d="M10 20V5h4v15"/>
+                        <path d="M16 20v-7h4v7"/>
+                        <path d="M2 20h20"/>
 
-                    <p class="mt-3 text-xs font-semibold text-[#24733d]">
+                    </svg>
+
+                </div>
+
+            </div>
+
+            @if ($precioMasBarato)
+
+                <p class="pd-best-value">
+                    ${{ number_format((float) $precioMasBarato->valor, 0, ',', '.') }}
+                </p>
+
+                <p class="pd-best-description">
+                    El precio más económico entre los registros
+                    disponibles de este producto.
+                </p>
+
+                <div class="pd-best-branch">
+
+                    <span aria-hidden="true">✓</span>
+
+                    <span>
                         {{ $precioMasBarato->sucursal['nombre'] ?? 'Sin sucursal' }}
-                    </p>
+                    </span>
 
                 </div>
 
-                {{-- Ahorro máximo --}}
+            @else
 
-                <div class="rounded-2xl border border-[#dce6d8] bg-white p-5 shadow-sm">
+                <p class="pd-best-empty">
+                    Sin precios registrados
+                </p>
 
-                    <p class="text-xs text-[#718071]">
-                        Ahorro máximo
-                    </p>
+                <p class="pd-best-description">
+                    Todavía no hay información de precios para
+                    comparar este producto.
+                </p>
 
-                    <p class="mt-1 text-xl font-bold text-[#42502f]">
-                        ${{ number_format($ahorro, 0, ',', '.') }}
-                    </p>
+            @endif
 
-                    <p class="mt-3 text-xs text-[#849184]">
-                        Diferencia entre el precio más alto y más bajo.
-                    </p>
+        </div>
+
+    </section>
+
+
+    {{-- ====================================
+         INFORMACIÓN DEL PRODUCTO
+         ==================================== --}}
+
+    <section class="pd-data" aria-label="Datos del producto">
+
+        <div class="pd-data-card">
+
+            <span class="pd-data-label">
+                Categoría
+            </span>
+
+            <span class="pd-data-value">
+                {{ $producto->categoria['nombre'] ?? 'Sin categoría' }}
+            </span>
+
+        </div>
+
+        <div class="pd-data-card">
+
+            <span class="pd-data-label">
+                Código de barras
+            </span>
+
+            <span class="pd-data-value">
+                {{ $producto->codigo_barra ?? 'No disponible' }}
+            </span>
+
+        </div>
+
+    </section>
+
+
+    {{-- ====================================
+         RESUMEN DE PRECIOS
+         ==================================== --}}
+
+    @if ($preciosOrdenados->isNotEmpty())
+
+        <section class="pd-stats" aria-label="Resumen de precios">
+
+            <article class="pd-stat-card featured">
+
+                <span class="pd-stat-label">
+                    Mejor precio
+                </span>
+
+                <strong class="pd-stat-value">
+                    ${{ number_format((float) $precioMasBarato->valor, 0, ',', '.') }}
+                </strong>
+
+                <p class="pd-stat-description">
+                    {{ $precioMasBarato->sucursal['nombre'] ?? 'Sin sucursal' }}
+                </p>
+
+            </article>
+
+
+            <article class="pd-stat-card">
+
+                <span class="pd-stat-label">
+                    Ahorro máximo
+                </span>
+
+                <strong class="pd-stat-value">
+                    ${{ number_format($ahorro, 0, ',', '.') }}
+                </strong>
+
+                <p class="pd-stat-description">
+                    Diferencia entre el precio más alto
+                    y el más bajo registrado.
+                </p>
+
+            </article>
+
+
+            <article class="pd-stat-card">
+
+                <span class="pd-stat-label">
+                    Precios encontrados
+                </span>
+
+                <strong class="pd-stat-value">
+                    {{ $preciosOrdenados->count() }}
+                </strong>
+
+                <p class="pd-stat-description">
+                    Registros recientes disponibles
+                    para comparar entre sucursales.
+                </p>
+
+            </article>
+
+        </section>
+
+    @endif
+
+
+    {{-- ====================================
+         COMPARACIÓN DE PRECIOS
+         ==================================== --}}
+
+    <section class="pd-section">
+
+        <div class="pd-section-heading">
+
+            <div>
+
+                <span class="pd-section-kicker">
+                    Comparación entre sucursales
+                </span>
+
+                <h2>
+                    Comparación de precios
+                </h2>
+
+                <p>
+                    Consulta los precios disponibles,
+                    ordenados del más económico al más caro.
+                </p>
+
+            </div>
+
+            <span class="pd-count">
+                {{ $preciosOrdenados->count() }}
+                {{ $preciosOrdenados->count() === 1 ? 'precio' : 'precios' }}
+            </span>
+
+        </div>
+
+
+        @if ($preciosOrdenados->isEmpty())
+
+            <div class="pd-empty">
+
+                <div class="pd-empty-icon">
+
+                    <svg width="38" height="38"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.7"
+                         aria-hidden="true">
+
+                        <path d="M4 20V11h4v9"/>
+                        <path d="M10 20V5h4v15"/>
+                        <path d="M16 20v-7h4v7"/>
+                        <path d="M2 20h20"/>
+
+                    </svg>
 
                 </div>
 
-                {{-- Cantidad de sucursales --}}
+                <h3>
+                    Todavía no existen precios registrados
+                </h3>
 
-                <div class="rounded-2xl border border-[#dce6d8] bg-white p-5 shadow-sm">
+                <p>
+                    Este producto aún no tiene precios para comparar.
+                    Puedes colaborar registrando el primero.
+                </p>
 
-                    <p class="text-xs text-[#718071]">
-                        Precios encontrados
-                    </p>
+            </div>
 
-                    <p class="mt-1 text-xl font-bold text-[#263126]">
-                        {{ $preciosOrdenados->count() }}
-                    </p>
+        @else
 
-                    <p class="mt-3 text-xs text-[#849184]">
-                        Registros disponibles para comparar.
-                    </p>
+            <div class="pd-table-container">
+
+                <div class="pd-table-scroll">
+
+                    <table class="pd-table">
+
+                        <thead>
+
+                            <tr>
+
+                                <th scope="col">
+                                    Supermercado / Sucursal
+                                </th>
+
+                                <th scope="col">
+                                    Comuna
+                                </th>
+
+                                <th scope="col">
+                                    Última actualización
+                                </th>
+
+                                <th scope="col">
+                                    Precio
+                                </th>
+
+                                <th scope="col">
+                                    Estado
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            @foreach ($preciosOrdenados as $indice => $precio)
+
+                                @php
+                                    $esMasBarato = $indice === 0;
+
+                                    $esMasCaro = $indice ===
+                                        ($preciosOrdenados->count() - 1);
+                                @endphp
+
+                                <tr class="{{ $esMasBarato ? 'pd-best-row' : '' }}">
+
+                                    {{-- SUCURSAL --}}
+
+                                    <td>
+
+                                        <div class="pd-branch-cell">
+
+                                            <span class="pd-branch-icon">
+
+                                                <svg width="23" height="23"
+                                                     viewBox="0 0 24 24"
+                                                     fill="none"
+                                                     stroke="currentColor"
+                                                     stroke-width="1.7"
+                                                     aria-hidden="true">
+
+                                                    <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5"/>
+
+                                                </svg>
+
+                                            </span>
+
+                                            <div>
+
+                                                <strong class="pd-branch-name">
+                                                    {{ $precio->sucursal['nombre'] ?? 'Sin sucursal' }}
+                                                </strong>
+
+                                                @if ($esMasBarato)
+
+                                                    <span class="pd-branch-note">
+                                                        Mejor opción
+                                                    </span>
+
+                                                @endif
+
+                                            </div>
+
+                                        </div>
+
+                                    </td>
+
+
+                                    {{-- COMUNA --}}
+
+                                    <td>
+                                        {{ $precio->sucursal['comuna'] ?? 'Sin comuna' }}
+                                    </td>
+
+
+                                    {{-- FECHA --}}
+
+                                    <td>
+                                        @if (!empty($precio->fecha_hora))
+
+                                            {{ \Carbon\Carbon::parse($precio->fecha_hora)->timezone('America/Santiago')->format('d/m/Y H:i') }}
+
+                                        @else
+
+                                            Sin fecha
+
+                                        @endif
+                                    </td>
+
+
+                                    {{-- PRECIO --}}
+
+                                    <td>
+
+                                        <strong class="pd-price {{ $esMasBarato ? 'best' : '' }}">
+
+                                            ${{ number_format((float) $precio->valor, 0, ',', '.') }}
+
+                                        </strong>
+
+                                    </td>
+
+
+                                    {{-- ESTADO --}}
+
+                                    <td>
+
+                                        @if ($esMasBarato)
+
+                                            <span class="pd-badge">
+                                                ✓ Más barato
+                                            </span>
+
+                                        @elseif ($esMasCaro && $preciosOrdenados->count() > 1)
+
+                                            <span class="pd-badge expensive">
+                                                Más caro
+                                            </span>
+
+                                        @else
+
+                                            <span class="pd-badge neutral">
+                                                Disponible
+                                            </span>
+
+                                        @endif
+
+                                    </td>
+
+                                </tr>
+
+                            @endforeach
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <div class="pd-table-footer">
+
+                    Los precios corresponden a los registros más recientes
+                    disponibles por sucursal. La primera alternativa
+                    representa el menor precio registrado para este producto.
 
                 </div>
 
@@ -215,51 +1501,78 @@
 
         @endif
 
+    </section>
 
-        {{-- =====================================================
-             REGISTRAR NUEVO PRECIO
-        ====================================================== --}}
 
-        <div class="rounded-2xl border border-[#dce6d8] bg-white p-6 shadow-sm md:p-8">
+    {{-- ====================================
+         MENSAJES DEL SISTEMA
+         ==================================== --}}
 
-            <div class="mb-6">
+    @if (session('success'))
 
-                <h2 class="text-xl font-bold text-[#172117]">
-                    Registrar nuevo precio
+        <div class="pd-alert pd-alert-success" role="status">
+
+            ✓ {{ session('success') }}
+
+        </div>
+
+    @endif
+
+
+    {{-- ====================================
+         REGISTRAR NUEVO PRECIO
+         ==================================== --}}
+
+    {{--
+        CAMBIO IMPORTANTE:
+        Abrimos el formulario en dos situaciones:
+
+        1. Si existen errores de validación.
+        2. Si Laravel acaba de devolver al usuario
+           después de iniciar sesión o registrarse.
+    --}}
+
+    <details
+        class="pd-contribute"
+        id="registrar-precio"
+        @if ($errors->any() || session('abrir_registro_precio')) open @endif
+    >
+
+        <summary class="pd-contribute-summary">
+
+            <div class="pd-contribute-heading">
+
+                <h2>
+                    ¿Encontraste un precio diferente?
                 </h2>
 
-                <p class="mt-1 text-sm text-[#718071]">
-                    ¿Encontraste un precio más barato?
-                    Ayuda a otros usuarios compartiéndolo.
+                <p>
+                    Ayuda a mantener actualizados los precios
+                    compartiendo información con otros usuarios.
                 </p>
 
             </div>
 
+            <span class="pd-contribute-button">
 
-            {{-- Mensaje de confirmación --}}
+                + Registrar nuevo precio
 
-            @if (session('success'))
+            </span>
 
-                <div class="mb-5 rounded-xl border border-[#bfe4c9] bg-[#effaf2] p-4 text-sm font-semibold text-[#24733d]">
-
-                    ✓ {{ session('success') }}
-
-                </div>
-
-            @endif
+        </summary>
 
 
-            {{-- Mensajes de validación --}}
+        <div class="pd-contribute-body">
 
             @if ($errors->any())
 
-                <div class="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+                <div class="pd-alert pd-alert-error" role="alert">
 
-                    <p class="font-semibold">
+                    <strong>
                         No se pudo registrar el precio:
-                    </p>
+                    </strong>
 
-                    <ul class="mt-2 list-disc pl-5">
+                    <ul>
 
                         @foreach ($errors->all() as $error)
 
@@ -274,143 +1587,178 @@
             @endif
 
 
-            {{-- Solamente usuarios autenticados pueden registrar precios --}}
+            {{-- ====================================
+                 USUARIOS AUTENTICADOS
+                 ==================================== --}}
 
             @auth
 
-                <form
-                    method="POST"
-                    action="{{ route('productos.precios.store', $producto->id) }}"
-                >
+                <div class="pd-form-box">
 
-                    @csrf
+                    <h3 class="pd-form-title">
+                        Registrar precio
+                    </h3>
 
-                    <div class="grid gap-5 md:grid-cols-2">
+                    <p class="pd-form-description">
+                        Selecciona la sucursal donde encontraste
+                        el producto e ingresa su precio en pesos chilenos.
+                    </p>
 
-                        {{-- Seleccionar sucursal --}}
+                    <form
+                        method="POST"
+                        action="{{ route('productos.precios.store', $producto->id) }}"
+                    >
 
-                        <div>
+                        @csrf
 
-                            <label
-                                for="id_sucursal"
-                                class="mb-2 block text-sm font-semibold text-[#263126]"
-                            >
-                                Sucursal
-                            </label>
+                        <div class="pd-form-grid">
 
-                            <select
-                                id="id_sucursal"
-                                name="id_sucursal"
-                                required
-                                class="w-full rounded-xl border border-[#d5ded2] bg-white px-4 py-3 text-sm text-[#263126] outline-none transition focus:border-[#159447] focus:ring-2 focus:ring-[#159447]/10"
-                            >
+                            {{-- SUCURSAL --}}
 
-                                <option value="">
-                                    Selecciona una sucursal
-                                </option>
+                            <div class="pd-form-group">
 
-                                @foreach ($sucursales as $sucursal)
+                                <label
+                                    for="id_sucursal"
+                                    class="pd-form-label"
+                                >
+                                    Sucursal
+                                </label>
 
-                                    <option
-                                        value="{{ $sucursal->id }}"
-                                        @selected(old('id_sucursal') == $sucursal->id)
-                                    >
-                                        {{ $sucursal->nombre }} - {{ $sucursal->direccion }}
+                                <select
+                                    id="id_sucursal"
+                                    name="id_sucursal"
+                                    class="pd-form-input"
+                                    required
+                                >
+
+                                    <option value="">
+                                        Selecciona una sucursal
                                     </option>
 
-                                @endforeach
+                                    @foreach ($sucursales as $sucursal)
 
-                            </select>
+                                        <option
+                                            value="{{ $sucursal->id }}"
+                                            @selected((string) old('id_sucursal') === (string) $sucursal->id)
+                                        >
 
-                            @error('id_sucursal')
+                                            {{ $sucursal->nombre }} - {{ $sucursal->direccion }}
 
-                                <p class="mt-2 text-sm text-red-600">
-                                    {{ $message }}
-                                </p>
+                                        </option>
 
-                            @enderror
+                                    @endforeach
 
-                        </div>
+                                </select>
 
+                                @error('id_sucursal')
 
-                        {{-- Ingresar precio --}}
+                                    <p class="pd-field-error">
+                                        {{ $message }}
+                                    </p>
 
-                        <div>
-
-                            <label
-                                for="valor"
-                                class="mb-2 block text-sm font-semibold text-[#263126]"
-                            >
-                                Precio
-                            </label>
-
-                            <div class="relative">
-
-                                <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-[#849184]">
-                                    $
-                                </span>
-
-                                <input
-                                    type="number"
-                                    id="valor"
-                                    name="valor"
-                                    min="1"
-                                    step="1"
-                                    value="{{ old('valor') }}"
-                                    placeholder="Ej: 1290"
-                                    required
-                                    class="w-full rounded-xl border border-[#d5ded2] bg-white py-3 pl-9 pr-4 text-sm text-[#263126] outline-none transition focus:border-[#159447] focus:ring-2 focus:ring-[#159447]/10"
-                                >
+                                @enderror
 
                             </div>
 
-                            @error('valor')
 
-                                <p class="mt-2 text-sm text-red-600">
-                                    {{ $message }}
-                                </p>
+                            {{-- PRECIO --}}
 
-                            @enderror
+                            <div class="pd-form-group">
+
+                                <label
+                                    for="valor"
+                                    class="pd-form-label"
+                                >
+                                    Precio del producto
+                                </label>
+
+                                <div class="pd-money-field">
+
+                                    <span class="pd-money-prefix">
+                                        $
+                                    </span>
+
+                                    <input
+                                        type="number"
+                                        id="valor"
+                                        name="valor"
+                                        min="1"
+                                        step="1"
+                                        value="{{ old('valor') }}"
+                                        placeholder="Ej: 1290"
+                                        class="pd-form-input"
+                                        required
+                                    >
+
+                                </div>
+
+                                @error('valor')
+
+                                    <p class="pd-field-error">
+                                        {{ $message }}
+                                    </p>
+
+                                @enderror
+
+                            </div>
 
                         </div>
 
-                    </div>
+                        <div class="pd-form-submit">
+
+                            <button
+                                type="submit"
+                                class="pd-button pd-button-primary"
+                            >
+                                + Registrar precio
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
 
 
-                    <div class="mt-5">
-
-                        <button
-                            type="submit"
-                            class="inline-flex items-center gap-2 rounded-xl bg-[#42502f] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#354126]"
-                        >
-                            + Registrar precio
-                        </button>
-
-                    </div>
-
-                </form>
-
-
-            {{-- Visitantes sin iniciar sesión --}}
+            {{-- ====================================
+                 VISITANTES SIN INICIAR SESIÓN
+                 ==================================== --}}
 
             @else
 
-                <div class="rounded-xl border border-[#dce6d8] bg-[#f6f9f5] p-6 text-center">
+                <div class="pd-auth-box">
 
-                    <h3 class="text-lg font-bold text-[#172117]">
-                        ¿Encontraste un precio más barato?
+                    <div class="pd-auth-icon">
+
+                        <svg width="30" height="30"
+                             viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.7"
+                             aria-hidden="true">
+
+                            <rect x="5" y="10" width="14" height="11" rx="2"/>
+                            <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+
+                        </svg>
+
+                    </div>
+
+                    <h3>
+                        Inicia sesión para aportar un precio
                     </h3>
 
-                    <p class="mt-2 text-sm text-[#596659]">
-                        Inicia sesión o crea una cuenta para colaborar
-                        registrando precios en ComparaMarket.
+                    <p>
+                        Puedes consultar productos y comparar precios
+                        sin registrarte. Para compartir un nuevo precio,
+                        necesitas iniciar sesión o crear una cuenta.
                     </p>
 
-                    <div class="mt-5 flex flex-wrap justify-center gap-3">
+                    <div class="pd-auth-actions">
 
                         <a
                             href="{{ route('login') }}"
-                            class="rounded-xl bg-[#42502f] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#354126]"
+                            class="pd-button pd-button-primary"
                         >
                             Iniciar sesión
                         </a>
@@ -419,7 +1767,7 @@
 
                             <a
                                 href="{{ route('register') }}"
-                                class="rounded-xl border border-[#d9e3d5] bg-white px-5 py-3 text-sm font-semibold text-[#34402b] transition hover:bg-[#edf7f0]"
+                                class="pd-button pd-button-secondary"
                             >
                                 Crear cuenta
                             </a>
@@ -434,255 +1782,47 @@
 
         </div>
 
+    </details>
 
-        {{-- =====================================================
-             COMPARACIÓN DE PRECIOS
-        ====================================================== --}}
+</div>
 
-        <div class="rounded-2xl border border-[#dce6d8] bg-white p-6 shadow-sm md:p-8">
+{{-- ====================================
+     VENTANA EMERGENTE DE AUTENTICACIÓN
+     ==================================== --}}
 
-            <div class="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+@include('productos.partials.auth-modal')
 
-                <div>
+@endsection
 
-                    <h2 class="text-xl font-bold text-[#172117]">
-                        Comparación de precios
-                    </h2>
 
-                    <p class="mt-1 text-sm text-[#718071]">
-                        Precios ordenados desde el más económico al más caro.
-                    </p>
+{{-- ====================================
+     DESPLAZAMIENTO AUTOMÁTICO
+     DESPUÉS DE INICIAR SESIÓN
+     ==================================== --}}
 
-                </div>
+@if (session('abrir_registro_precio'))
 
-                @if (!$preciosOrdenados->isEmpty())
+    @push('scripts')
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
 
-                    <div class="rounded-xl border border-[#bfe4c9] bg-[#edf7f0] px-5 py-3">
+            const formulario = document.getElementById('registrar-precio');
 
-                        <p class="text-xs font-medium text-[#718071]">
-                            Precio más bajo
-                        </p>
+            if (!formulario) {
+                return;
+            }
 
-                        <p class="text-xl font-bold text-[#23753b]">
-                            ${{ number_format((float) $precioMasBarato->valor, 0, ',', '.') }}
-                        </p>
+            // Asegurar que el formulario esté desplegado.
+            formulario.open = true;
 
-                    </div>
+            // Desplazarse hasta el formulario.
+            formulario.scrollIntoView({
+                behavior: 'smooth',
+                block: 'start'
+            });
 
-                @endif
+        });
+    </script>
+    @endpush
 
-            </div>
-
-
-            {{-- Cuando todavía no hay precios --}}
-
-            @if ($preciosOrdenados->isEmpty())
-
-                <div class="rounded-xl border border-dashed border-[#cfdacd] bg-[#f8faf7] p-10 text-center">
-
-                    <p class="font-semibold text-[#34402f]">
-                        Todavía no existen precios registrados.
-                    </p>
-
-                    <p class="mt-2 text-sm text-[#849184]">
-                        Sé el primero en compartir un precio para este producto.
-                    </p>
-
-                </div>
-
-            @else
-
-                {{-- Tabla de comparación --}}
-
-                <div class="overflow-hidden rounded-xl border border-[#dce6d8]">
-
-                    <div class="overflow-x-auto">
-
-                        <table class="w-full min-w-[760px] text-left">
-
-                            <thead class="bg-[#42502f]">
-
-                                <tr class="text-sm text-white">
-
-                                    <th class="px-5 py-4 font-semibold">
-                                        Supermercado / Sucursal
-                                    </th>
-
-                                    <th class="px-5 py-4 font-semibold">
-                                        Comuna
-                                    </th>
-
-                                    <th class="px-5 py-4 font-semibold">
-                                        Última actualización
-                                    </th>
-
-                                    <th class="px-5 py-4 text-right font-semibold">
-                                        Precio
-                                    </th>
-
-                                    <th class="px-5 py-4 text-center font-semibold">
-                                        Estado
-                                    </th>
-
-                                </tr>
-
-                            </thead>
-
-
-                            <tbody class="divide-y divide-[#e5ebe2]">
-
-                                @foreach ($preciosOrdenados as $indice => $precio)
-
-                                    @php
-                                        $esMasBarato = $indice === 0;
-
-                                        $esMasCaro = $indice === (
-                                            $preciosOrdenados->count() - 1
-                                        );
-                                    @endphp
-
-                                    <tr class="{{ $esMasBarato ? 'bg-[#f2faef]' : 'bg-white' }} transition hover:bg-[#f8faf7]">
-
-                                        {{-- Sucursal --}}
-
-                                        <td class="px-5 py-5">
-
-                                            <div class="flex items-center gap-3">
-
-                                                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#eaf6ed] text-[#159447]">
-
-                                                    <svg
-                                                        xmlns="http://www.w3.org/2000/svg"
-                                                        class="h-5 w-5"
-                                                        fill="none"
-                                                        viewBox="0 0 24 24"
-                                                        stroke="currentColor"
-                                                        stroke-width="1.8"
-                                                    >
-                                                        <path
-                                                            stroke-linecap="round"
-                                                            stroke-linejoin="round"
-                                                            d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5"
-                                                        />
-                                                    </svg>
-
-                                                </div>
-
-                                                <div>
-
-                                                    <p class="font-semibold text-[#263126]">
-                                                        {{ $precio->sucursal['nombre'] ?? 'Sin sucursal' }}
-                                                    </p>
-
-                                                    @if ($esMasBarato)
-
-                                                        <p class="mt-0.5 text-xs font-medium text-[#159447]">
-                                                            Mejor opción
-                                                        </p>
-
-                                                    @endif
-
-                                                </div>
-
-                                            </div>
-
-                                        </td>
-
-
-                                        {{-- Comuna --}}
-
-                                        <td class="px-5 py-5 text-sm text-[#596659]">
-
-                                            {{ $precio->sucursal['comuna'] ?? 'Sin comuna' }}
-
-                                        </td>
-
-
-                                        {{-- Fecha --}}
-
-                                        <td class="px-5 py-5 text-sm text-[#596659]">
-
-                                            {{ \Carbon\Carbon::parse($precio->fecha_hora)->timezone('America/Santiago')->format('d/m/Y H:i') }}
-
-                                        </td>
-
-
-                                        {{-- Precio --}}
-
-                                        <td class="px-5 py-5 text-right">
-
-                                            <span class="{{ $esMasBarato ? 'text-xl text-[#23753b]' : 'text-lg text-[#263126]' }} font-bold">
-
-                                                ${{ number_format((float) $precio->valor, 0, ',', '.') }}
-
-                                            </span>
-
-                                        </td>
-
-
-                                        {{-- Estado --}}
-
-                                        <td class="px-5 py-5 text-center">
-
-                                            @if ($esMasBarato)
-
-                                                <span class="inline-flex items-center rounded-full border border-[#a9dfb8] bg-[#eaf8ed] px-3 py-1.5 text-xs font-bold text-[#23753b]">
-
-                                                    ✓ Más barato
-
-                                                </span>
-
-                                            @elseif ($esMasCaro && $preciosOrdenados->count() > 1)
-
-                                                <span class="inline-flex items-center rounded-full border border-[#eadfd7] bg-[#fff7f3] px-3 py-1.5 text-xs font-semibold text-[#b85d3e]">
-
-                                                    Más caro
-
-                                                </span>
-
-                                            @else
-
-                                                <span class="text-[#b1bbb0]">
-                                                    —
-                                                </span>
-
-                                            @endif
-
-                                        </td>
-
-                                    </tr>
-
-                                @endforeach
-
-                            </tbody>
-
-                        </table>
-
-                    </div>
-
-                </div>
-
-
-                {{-- Información adicional --}}
-
-                <div class="mt-5 flex items-start gap-3 rounded-xl border border-[#d9e8f2] bg-[#f0f7fb] p-4">
-
-                    <p class="text-sm text-[#527085]">
-
-                        Los precios corresponden a los registros más recientes
-                        disponibles para cada sucursal.
-
-                        El precio marcado en verde representa la opción
-                        más económica actualmente.
-
-                    </p>
-
-                </div>
-
-            @endif
-
-        </div>
-
-    </div>
-
-</x-layouts::app>
+@endif

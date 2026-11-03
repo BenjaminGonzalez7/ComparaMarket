@@ -20,6 +20,71 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+
+// ============================================
+// REDIRECCIÓN DESPUÉS DE INICIAR SESIÓN
+// ============================================
+
+$this->app->singleton(
+    \Laravel\Fortify\Contracts\LoginResponse::class,
+    function () {
+        return new class implements \Laravel\Fortify\Contracts\LoginResponse {
+
+            public function toResponse($request)
+            {
+                if ($request->wantsJson()) {
+                    return response()->json([], 200);
+                }
+
+                $productoId = $request->input('return_product');
+
+                if (
+                    is_string($productoId) &&
+                    preg_match('/^(?:[0-9]+|[a-f0-9]{24})$/i', $productoId)
+                ) {
+                    return redirect()
+                        ->route('productos.show', ['id' => $productoId])
+                        ->with('abrir_registro_precio', true);
+                }
+
+                return redirect()->intended(route('home'));
+            }
+        };
+    }
+);
+
+// ============================================
+// REDIRECCIÓN DESPUÉS DE CREAR UNA CUENTA
+// ============================================
+
+$this->app->singleton(
+    \Laravel\Fortify\Contracts\RegisterResponse::class,
+    function () {
+        return new class implements \Laravel\Fortify\Contracts\RegisterResponse {
+
+            public function toResponse($request)
+            {
+                if ($request->wantsJson()) {
+                    return response()->json([], 201);
+                }
+
+                $productoId = $request->input('return_product');
+
+                if (
+                    is_string($productoId) &&
+                    preg_match('/^(?:[0-9]+|[a-f0-9]{24})$/i', $productoId)
+                ) {
+                    return redirect()
+                        ->route('productos.show', ['id' => $productoId])
+                        ->with('abrir_registro_precio', true);
+                }
+
+                return redirect()->intended(route('home'));
+            }
+        };
+    }
+);
+
         //
     }
 

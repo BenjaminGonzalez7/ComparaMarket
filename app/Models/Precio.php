@@ -8,7 +8,7 @@ class Precio extends Model
 {
     /*
     |--------------------------------------------------------------------------
-    | Configuración de MongoDB
+    | CONFIGURACIÓN DE MONGODB
     |--------------------------------------------------------------------------
     */
 
@@ -18,15 +18,13 @@ class Precio extends Model
 
     protected $primaryKey = '_id';
 
-    protected $keyType = 'int';
-
     public $timestamps = false;
 
     public $incrementing = false;
 
     /*
     |--------------------------------------------------------------------------
-    | Campos permitidos
+    | CAMPOS PERMITIDOS
     |--------------------------------------------------------------------------
     */
 
@@ -41,24 +39,27 @@ class Precio extends Model
 
     /*
     |--------------------------------------------------------------------------
-    | Conversiones de datos
+    | CONVERSIONES DE DATOS
     |--------------------------------------------------------------------------
     |
-    | Los identificadores principales son numéricos.
-    | El subdocumento sucursal mantiene su estructura
-    | y el valor conserva su tratamiento decimal.
+    | No convertimos los identificadores a enteros.
+    |
+    | Esto permite conservar correctamente:
+    |
+    | - Identificadores numéricos.
+    | - Identificadores ObjectId.
+    | - Referencias de productos y usuarios.
     |
     */
 
     protected $casts = [
-        'producto_id' => 'integer',
         'valor' => 'decimal:2',
         'fecha_hora' => 'datetime',
     ];
 
     /*
     |--------------------------------------------------------------------------
-    | Usuario que registró el precio
+    | USUARIO QUE REGISTRÓ EL PRECIO
     |--------------------------------------------------------------------------
     */
 

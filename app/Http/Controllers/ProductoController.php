@@ -76,74 +76,90 @@ class ProductoController extends Controller
     | Detalle y comparación de precios
     |--------------------------------------------------------------------------
     */
-    public function show($id)
-    {
-        $id = (int) $id;
 
-        $producto = Producto::findOrFail($id);
+public function show($id)
+{
+    /*
+    |--------------------------------------------------------------------------
+    | Buscar producto por su identificador real de MongoDB
+    |--------------------------------------------------------------------------
+    */
 
-        /*
-         * Obtenemos todos los precios registrados
-         * para este producto.
-         */
-        $precios = Precio::where('producto_id', $id)
-            ->get();
+    // Los ObjectId deben conservarse como cadenas.
+    // También mantenemos compatibilidad con IDs numéricos antiguos.
+    $productoId = preg_match('/^[a-f0-9]{24}$/i', (string) $id)
+        ? (string) $id
+        : (ctype_digit((string) $id) ? (int) $id : $id);
 
-        /*
-         * Obtenemos el precio más reciente
-         * registrado en cada sucursal.
-         *
-         * Los documentos actuales utilizan
-         * sucursal._id como identificador.
-         *
-         * También aceptamos sucursal.id para
-         * mantener compatibilidad con registros
-         * antiguos.
-         */
-        $preciosVigentes = $precios
-            ->groupBy(function ($precio) {
+    $producto = Producto::findOrFail($productoId);
 
-                $sucursal = $precio->sucursal ?? [];
+    /*
+    |--------------------------------------------------------------------------
+    | Obtener los precios registrados del producto
+    |--------------------------------------------------------------------------
+    */
 
-                return $sucursal['_id']
-                    ?? $sucursal['id']
-                    ?? 'sin-sucursal-' . $precio->getKey();
+    $precios = Precio::where('producto_id', $productoId)
+        ->get();
 
-            })
-            ->map(function ($preciosSucursal) {
+    /*
+    |--------------------------------------------------------------------------
+    | Obtener el precio más reciente por sucursal
+    |--------------------------------------------------------------------------
+    */
 
-                /*
-                 * Conservamos el registro más reciente
-                 * de cada sucursal.
-                 */
-                return $preciosSucursal
-                    ->sortByDesc(function ($precio) {
-                        return $precio->fecha_hora;
-                    })
-                    ->first();
+    $preciosVigentes = $precios
+        ->groupBy(function ($precio) {
 
-            })
-            ->values();
+            $sucursal = $precio->sucursal ?? [];
 
-        /*
-         * Calculamos el menor precio vigente.
-         */
-        $menorPrecio = $preciosVigentes->min('valor');
+            return $sucursal['_id']
+                ?? $sucursal['id']
+                ?? 'sin-sucursal-' . $precio->getKey();
 
-        /*
-         * Obtenemos las sucursales activas.
-         */
-        $sucursales = Sucursal::where('activo', true)
-            ->orderBy('nombre')
-            ->get();
+        })
+        ->map(function ($preciosSucursal) {
 
-        return view('productos.show', [
-            'producto' => $producto,
-            'preciosVigentes' => $preciosVigentes,
-            'menorPrecio' => $menorPrecio,
-            'sucursales' => $sucursales,
-        ]);
-    }
+            return $preciosSucursal
+                ->sortByDesc(function ($precio) {
+                    return $precio->fecha_hora;
+                })
+                ->first();
+
+        })
+        ->values();
+
+    /*
+    |--------------------------------------------------------------------------
+    | Calcular el menor precio vigente
+    |--------------------------------------------------------------------------
+    */
+
+    $menorPrecio = $preciosVigentes->min('valor');
+
+    /*
+    |--------------------------------------------------------------------------
+    | Obtener las sucursales activas
+    |--------------------------------------------------------------------------
+    */
+
+    $sucursales = Sucursal::where('activo', true)
+        ->orderBy('nombre')
+        ->get();
+
+    /*
+    |--------------------------------------------------------------------------
+    | Mostrar detalle del producto
+    |--------------------------------------------------------------------------
+    */
+
+    return view('productos.show', [
+        'producto' => $producto,
+        'preciosVigentes' => $preciosVigentes,
+        'menorPrecio' => $menorPrecio,
+        'sucursales' => $sucursales,
+    ]);
+}
 
 
     /*

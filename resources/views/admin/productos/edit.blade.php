@@ -1,92 +1,225 @@
-<x-layouts::app :title="__('Editar producto')">
 
-    <div class="flex h-full w-full flex-1 flex-col gap-6">
+@extends('layouts.public')
 
-        {{-- Encabezado --}}
+@section('title', 'Editar producto | ComparaMarket')
+
+@include('admin.partials.panel-styles')
+
+@section('content')
+
+<style>
+    /*
+    |--------------------------------------------------------------------------
+    | Formulario administrativo
+    | Mismo diseño utilizado en Crear producto.
+    |--------------------------------------------------------------------------
+    */
+
+    .cm-admin-form-body {
+        padding: 30px;
+    }
+
+    .cm-admin-form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 24px;
+    }
+
+    .cm-admin-form-field {
+        min-width: 0;
+    }
+
+    .cm-admin-form-field--full {
+        grid-column: 1 / -1;
+    }
+
+    .cm-admin-form-label {
+        display: block;
+        margin-bottom: 9px;
+        color: #3d4530;
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    .cm-admin-form-required {
+        color: #a0443e;
+    }
+
+    .cm-admin-form-control {
+        display: block;
+        width: 100%;
+        padding: 12px 14px;
+        border: 1px solid #dfdbd1;
+        border-radius: 9px;
+        background: #fff;
+        color: #3d4530;
+        font: inherit;
+        font-size: 13px;
+        outline: none;
+        transition: border-color .2s, box-shadow .2s;
+    }
+
+    .cm-admin-form-control:focus {
+        border-color: #3d4530;
+        box-shadow: 0 0 0 3px rgba(61, 69, 48, .10);
+    }
+
+    .cm-admin-form-control::placeholder {
+        color: #a3a095;
+    }
+
+    .cm-admin-form-textarea {
+        min-height: 115px;
+        resize: vertical;
+    }
+
+    .cm-admin-form-help {
+        margin-top: 8px;
+        color: #797969;
+        font-size: 12px;
+    }
+
+    .cm-admin-form-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 12px;
+        margin-top: 28px;
+        padding-top: 24px;
+        border-top: 1px solid #e7e2d8;
+    }
+
+    .cm-admin-form-errors {
+        margin-bottom: 24px;
+        padding: 16px 20px;
+        border: 1px solid #e7beb8;
+        border-radius: 10px;
+        background: #fff2ef;
+        color: #923e37;
+        font-size: 13px;
+    }
+
+    .cm-admin-form-errors ul {
+        margin: 8px 0 0;
+        padding-left: 20px;
+        list-style: disc;
+    }
+
+    @media (max-width: 700px) {
+        .cm-admin-form-body {
+            padding: 20px;
+        }
+
+        .cm-admin-form-grid {
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        .cm-admin-form-field--full {
+            grid-column: auto;
+        }
+
+        .cm-admin-form-actions {
+            flex-direction: column-reverse;
+        }
+
+        .cm-admin-form-actions .cm-admin-btn {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+</style>
+
+<div class="cm-admin-page">
+
+    {{-- Encabezado --}}
+    <header class="cm-admin-top">
+
         <div>
+            <span class="cm-admin-eyebrow">
+                Administración / Catálogo
+            </span>
 
-            <h1 class="text-2xl font-bold text-zinc-900 dark:text-white">
+            <h1 class="cm-admin-title">
                 Editar producto
             </h1>
 
-            <p class="mt-1 text-zinc-600 dark:text-zinc-400">
-                Modifica los datos del producto seleccionado.
+            <p class="cm-admin-description">
+                Modifica la información del producto seleccionado
+                en ComparaMarket.
             </p>
-
         </div>
 
-
-        {{-- Volver --}}
-        <div>
+        <div class="cm-admin-top-actions">
 
             <a
                 href="{{ route('admin.productos.index') }}"
-                class="inline-flex items-center rounded-lg border border-neutral-300 bg-white px-4 py-2 font-semibold text-black hover:bg-zinc-100"
+                class="cm-admin-btn cm-admin-btn--light"
             >
-                ← Volver a administración
+                ← Volver a productos
             </a>
 
         </div>
 
+    </header>
 
-        {{-- Formulario --}}
-        <div class="rounded-xl border border-neutral-200 bg-white p-6">
+    {{-- Formulario principal --}}
+    <section class="cm-admin-panel">
 
-            <h2 class="mb-5 text-xl font-semibold text-black">
-                Datos del producto
-            </h2>
+        <div class="cm-admin-toolbar">
 
+            <div>
+                <h2 class="cm-admin-toolbar-title">
+                    Información del producto
+                </h2>
 
-            {{-- Errores --}}
+                <p class="cm-admin-toolbar-note">
+                    Actualiza los datos del producto
+                    y guarda los cambios realizados.
+                </p>
+            </div>
+
+        </div>
+
+        <div class="cm-admin-form-body">
+
+            {{-- Errores de validación --}}
             @if ($errors->any())
 
-                <div
-                    class="mb-5 rounded-lg border border-red-300 bg-red-50 p-4"
-                    style="color: #991b1b;"
-                >
+                <div class="cm-admin-form-errors">
 
-                    <p class="font-semibold">
-                        No se pudo actualizar el producto:
-                    </p>
+                    <strong>
+                        No se pudo actualizar el producto.
+                    </strong>
 
-                    <ul class="mt-2 list-disc pl-5">
-
+                    <ul>
                         @foreach ($errors->all() as $error)
-
-                            <li>
-                                {{ $error }}
-                            </li>
-
+                            <li>{{ $error }}</li>
                         @endforeach
-
                     </ul>
 
                 </div>
 
             @endif
 
-
             <form
                 method="POST"
-                action="{{ route('admin.productos.update', $producto->id) }}"
+                action="{{ route('admin.productos.update', (string) $producto->getKey()) }}"
             >
 
                 @csrf
-
                 @method('PUT')
 
+                <div class="cm-admin-form-grid">
 
-                <div class="grid gap-5 md:grid-cols-2">
-
-
-                    {{-- Código --}}
-                    <div>
+                    {{-- Código de barras --}}
+                    <div class="cm-admin-form-field">
 
                         <label
                             for="codigo_barra"
-                            class="mb-2 block font-semibold text-black"
+                            class="cm-admin-form-label"
                         >
-                            Código de barra
+                            Código de barras
+                            <span class="cm-admin-form-required">*</span>
                         </label>
 
                         <input
@@ -94,21 +227,22 @@
                             id="codigo_barra"
                             name="codigo_barra"
                             value="{{ old('codigo_barra', $producto->codigo_barra) }}"
+                            maxlength="50"
+                            class="cm-admin-form-control"
                             required
-                            class="w-full rounded-lg border border-neutral-300 bg-white px-4 py-2 text-black"
                         >
 
                     </div>
 
-
                     {{-- Nombre --}}
-                    <div>
+                    <div class="cm-admin-form-field">
 
                         <label
                             for="nombre"
-                            class="mb-2 block font-semibold text-black"
+                            class="cm-admin-form-label"
                         >
-                            Nombre
+                            Nombre del producto
+                            <span class="cm-admin-form-required">*</span>
                         </label>
 
                         <input
@@ -116,19 +250,19 @@
                             id="nombre"
                             name="nombre"
                             value="{{ old('nombre', $producto->nombre) }}"
+                            maxlength="150"
+                            class="cm-admin-form-control"
                             required
-                            class="w-full rounded-lg border border-neutral-300 bg-white px-4 py-2 text-black"
                         >
 
                     </div>
 
-
                     {{-- Marca --}}
-                    <div>
+                    <div class="cm-admin-form-field">
 
                         <label
                             for="marca"
-                            class="mb-2 block font-semibold text-black"
+                            class="cm-admin-form-label"
                         >
                             Marca
                         </label>
@@ -138,33 +272,33 @@
                             id="marca"
                             name="marca"
                             value="{{ old('marca', $producto->marca) }}"
-                            class="w-full rounded-lg border border-neutral-300 bg-white px-4 py-2 text-black"
+                            maxlength="100"
+                            class="cm-admin-form-control"
                         >
 
                     </div>
 
-
                     {{-- Categoría --}}
-                    <div>
+                    <div class="cm-admin-form-field">
 
                         <label
                             for="id_categoria"
-                            class="mb-2 block font-semibold text-black"
+                            class="cm-admin-form-label"
                         >
                             Categoría
+                            <span class="cm-admin-form-required">*</span>
                         </label>
 
                         <select
                             id="id_categoria"
                             name="id_categoria"
+                            class="cm-admin-form-control"
                             required
-                            class="w-full rounded-lg border border-neutral-300 bg-white px-4 py-2 text-black"
                         >
 
                             <option value="">
                                 Selecciona una categoría
                             </option>
-
 
                             @foreach ($categorias as $categoria)
 
@@ -173,7 +307,7 @@
                                     @selected(
                                         old(
                                             'id_categoria',
-                                            $producto->categoria['_id'] ?? null
+                                            data_get($producto, 'categoria._id')
                                         ) == $categoria->_id
                                     )
                                 >
@@ -186,46 +320,49 @@
 
                     </div>
 
+                    {{-- Descripción --}}
+                    <div class="cm-admin-form-field cm-admin-form-field--full">
+
+                        <label
+                            for="descripcion"
+                            class="cm-admin-form-label"
+                        >
+                            Descripción
+                        </label>
+
+                        <textarea
+                            id="descripcion"
+                            name="descripcion"
+                            rows="4"
+                            maxlength="255"
+                            placeholder="Describe brevemente el producto..."
+                            class="cm-admin-form-control cm-admin-form-textarea"
+                        >{{ old('descripcion', $producto->descripcion) }}</textarea>
+
+                        <p class="cm-admin-form-help">
+                            Máximo 255 caracteres.
+                        </p>
+
+                    </div>
+
                 </div>
-
-
-                {{-- Descripción --}}
-                <div class="mt-5">
-
-                    <label
-                        for="descripcion"
-                        class="mb-2 block font-semibold text-black"
-                    >
-                        Descripción
-                    </label>
-
-                    <textarea
-                        id="descripcion"
-                        name="descripcion"
-                        rows="4"
-                        class="w-full rounded-lg border border-neutral-300 bg-white px-4 py-2 text-black"
-                    >{{ old('descripcion', $producto->descripcion) }}</textarea>
-
-                </div>
-
 
                 {{-- Botones --}}
-                <div class="mt-6 flex gap-3">
-
-                    <button
-                        type="submit"
-                        class="rounded-lg bg-zinc-800 px-6 py-2 font-semibold text-white hover:bg-zinc-700"
-                    >
-                        Guardar cambios
-                    </button>
-
+                <div class="cm-admin-form-actions">
 
                     <a
                         href="{{ route('admin.productos.index') }}"
-                        class="rounded-lg border border-neutral-300 bg-white px-6 py-2 font-semibold text-black hover:bg-zinc-100"
+                        class="cm-admin-btn cm-admin-btn--light"
                     >
                         Cancelar
                     </a>
+
+                    <button
+                        type="submit"
+                        class="cm-admin-btn cm-admin-btn--primary"
+                    >
+                        Guardar cambios
+                    </button>
 
                 </div>
 
@@ -233,6 +370,8 @@
 
         </div>
 
-    </div>
+    </section>
 
-</x-layouts::app>
+</div>
+
+@endsection

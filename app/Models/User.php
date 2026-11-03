@@ -16,7 +16,7 @@ class User extends Model implements \Illuminate\Contracts\Auth\Authenticatable
 
     protected $primaryKey = '_id';
 
-    protected $keyType = 'int';
+
 
     public $timestamps = false;
 

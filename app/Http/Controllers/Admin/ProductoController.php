@@ -5,39 +5,49 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Producto;
 use Illuminate\Http\Request;
+use MongoDB\BSON\ObjectId;
 
 class ProductoController extends Controller
 {
     /*
     |--------------------------------------------------------------------------
-    | Listado administrativo de productos
+    | Buscar producto por su identificador real
     |--------------------------------------------------------------------------
+    |
+    | Compatible con identificadores numericos y ObjectId.
+    | Se utiliza where() para evitar conversiones de find().
+    |
     */
-    public function index()
+
+    private function buscarProducto($id): Producto
     {
-        // Mostramos productos activos e inactivos.
-        $productos = Producto::orderBy('nombre')
-            ->get();
+        $id = (string) $id;
 
-        return view('admin.productos.index', [
-            'productos' => $productos,
-        ]);
+        if (preg_match('/^[a-f0-9]{24}$/i', $id)) {
+            $productoId = new ObjectId($id);
+        } elseif (ctype_digit($id)) {
+            $productoId = (int) $id;
+        } else {
+            abort(404);
+        }
+
+        $producto = Producto::where('_id', $productoId)->first();
+
+        if (!$producto) {
+            abort(404);
+        }
+
+        return $producto;
     }
-
 
     /*
     |--------------------------------------------------------------------------
-    | Formulario para crear un producto
+    | Obtener categorias existentes
     |--------------------------------------------------------------------------
     */
-    public function create()
+
+    private function obtenerCategorias()
     {
-        /*
-         * Las categorías están embebidas en MongoDB.
-         *
-         * Obtenemos las categorías existentes desde
-         * los documentos de productos.
-         */
         $categorias = Producto::raw(function ($collection) {
             return $collection->aggregate([
                 [
@@ -63,17 +73,43 @@ class ProductoController extends Controller
             ]);
         });
 
-        return view('admin.productos.create', [
-            'categorias' => collect($categorias),
+        return collect($categorias);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Listado administrativo de productos
+    |--------------------------------------------------------------------------
+    */
+
+    public function index()
+    {
+        $productos = Producto::orderBy('nombre')->get();
+
+        return view('admin.productos.index', [
+            'productos' => $productos,
         ]);
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | Formulario para crear producto
+    |--------------------------------------------------------------------------
+    */
+
+    public function create()
+    {
+        return view('admin.productos.create', [
+            'categorias' => $this->obtenerCategorias(),
+        ]);
+    }
 
     /*
     |--------------------------------------------------------------------------
     | Guardar nuevo producto
     |--------------------------------------------------------------------------
     */
+
     public function store(Request $request)
     {
         $datos = $request->validate([
@@ -82,25 +118,21 @@ class ProductoController extends Controller
                 'string',
                 'max:50',
             ],
-
             'nombre' => [
                 'required',
                 'string',
                 'max:150',
             ],
-
             'marca' => [
                 'nullable',
                 'string',
                 'max:100',
             ],
-
             'descripcion' => [
                 'nullable',
                 'string',
                 'max:255',
             ],
-
             'id_categoria' => [
                 'required',
                 'integer',
@@ -108,15 +140,15 @@ class ProductoController extends Controller
         ]);
 
         /*
-         * Verificamos que no exista otro producto
-         * con el mismo código de barras.
+         * Verificar codigo de barras unico.
          */
-        if (
-            Producto::where(
-                'codigo_barra',
-                $datos['codigo_barra']
-            )->exists()
-        ) {
+
+        $codigoExiste = Producto::where(
+            'codigo_barra',
+            $datos['codigo_barra']
+        )->exists();
+
+        if ($codigoExiste) {
             return back()
                 ->withErrors([
                     'codigo_barra' =>
@@ -126,9 +158,9 @@ class ProductoController extends Controller
         }
 
         /*
-         * Buscamos un producto que tenga la categoría
-         * seleccionada para obtener su nombre.
+         * Verificar que la categoria exista.
          */
+
         $productoCategoria = Producto::where(
             'categoria._id',
             (int) $datos['id_categoria']
@@ -144,18 +176,22 @@ class ProductoController extends Controller
         }
 
         /*
-         * Creamos el nuevo producto.
+         * Crear producto.
+         *
+         * MongoDB puede generar un ObjectId cuando
+         * no se proporciona manualmente el campo _id.
          */
+
         Producto::create([
             'codigo_barra' => $datos['codigo_barra'],
             'nombre' => $datos['nombre'],
             'marca' => $datos['marca'] ?? null,
             'descripcion' => $datos['descripcion'] ?? null,
             'activo' => true,
-
             'categoria' => [
                 '_id' => (int) $datos['id_categoria'],
-                'nombre' => $productoCategoria->categoria['nombre'],
+                'nombre' =>
+                    $productoCategoria->categoria['nombre'],
             ],
         ]);
 
@@ -167,59 +203,31 @@ class ProductoController extends Controller
             );
     }
 
-
     /*
     |--------------------------------------------------------------------------
-    | Formulario para editar un producto
+    | Formulario para editar producto
     |--------------------------------------------------------------------------
     */
+
     public function edit($id)
     {
-        $producto = Producto::findOrFail($id);
-
-        /*
-         * Obtenemos las categorías existentes.
-         */
-        $categorias = Producto::raw(function ($collection) {
-            return $collection->aggregate([
-                [
-                    '$match' => [
-                        'categoria._id' => [
-                            '$exists' => true,
-                        ],
-                    ],
-                ],
-                [
-                    '$group' => [
-                        '_id' => '$categoria._id',
-                        'nombre' => [
-                            '$first' => '$categoria.nombre',
-                        ],
-                    ],
-                ],
-                [
-                    '$sort' => [
-                        'nombre' => 1,
-                    ],
-                ],
-            ]);
-        });
+        $producto = $this->buscarProducto($id);
 
         return view('admin.productos.edit', [
             'producto' => $producto,
-            'categorias' => collect($categorias),
+            'categorias' => $this->obtenerCategorias(),
         ]);
     }
-
 
     /*
     |--------------------------------------------------------------------------
     | Actualizar producto
     |--------------------------------------------------------------------------
     */
+
     public function update(Request $request, $id)
     {
-        $producto = Producto::findOrFail($id);
+        $producto = $this->buscarProducto($id);
 
         $datos = $request->validate([
             'codigo_barra' => [
@@ -227,25 +235,21 @@ class ProductoController extends Controller
                 'string',
                 'max:50',
             ],
-
             'nombre' => [
                 'required',
                 'string',
                 'max:150',
             ],
-
             'marca' => [
                 'nullable',
                 'string',
                 'max:100',
             ],
-
             'descripcion' => [
                 'nullable',
                 'string',
                 'max:255',
             ],
-
             'id_categoria' => [
                 'required',
                 'integer',
@@ -253,14 +257,15 @@ class ProductoController extends Controller
         ]);
 
         /*
-         * Verificamos que el código de barras
-         * no pertenezca a otro producto.
+         * Verificar que otro producto no tenga
+         * el mismo codigo de barras.
          */
+
         $otroProducto = Producto::where(
             'codigo_barra',
             $datos['codigo_barra']
         )
-            ->where('_id', '!=', $producto->id)
+            ->where('_id', '!=', $producto->getKey())
             ->first();
 
         if ($otroProducto) {
@@ -273,8 +278,9 @@ class ProductoController extends Controller
         }
 
         /*
-         * Buscamos la categoría seleccionada.
+         * Verificar categoria seleccionada.
          */
+
         $productoCategoria = Producto::where(
             'categoria._id',
             (int) $datos['id_categoria']
@@ -290,17 +296,18 @@ class ProductoController extends Controller
         }
 
         /*
-         * Actualizamos el producto.
+         * Actualizar informacion.
          */
+
         $producto->update([
             'codigo_barra' => $datos['codigo_barra'],
             'nombre' => $datos['nombre'],
             'marca' => $datos['marca'] ?? null,
             'descripcion' => $datos['descripcion'] ?? null,
-
             'categoria' => [
                 '_id' => (int) $datos['id_categoria'],
-                'nombre' => $productoCategoria->categoria['nombre'],
+                'nombre' =>
+                    $productoCategoria->categoria['nombre'],
             ],
         ]);
 
@@ -312,15 +319,15 @@ class ProductoController extends Controller
             );
     }
 
-
     /*
     |--------------------------------------------------------------------------
     | Activar o desactivar producto
     |--------------------------------------------------------------------------
     */
+
     public function cambiarEstado($id)
     {
-        $producto = Producto::findOrFail($id);
+        $producto = $this->buscarProducto($id);
 
         $producto->activo = !$producto->activo;
 
