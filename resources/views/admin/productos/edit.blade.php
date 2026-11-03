@@ -1,4 +1,3 @@
-
 @extends('layouts.public')
 
 @section('title', 'Editar producto | ComparaMarket')
@@ -10,9 +9,9 @@
 <style>
     /*
     |--------------------------------------------------------------------------
-    | Formulario administrativo
-    | Mismo diseño utilizado en Crear producto.
+    | Formulario administrativo de productos
     |--------------------------------------------------------------------------
+    | Conserva la estética actual de ComparaMarket.
     */
 
     .cm-admin-form-body {
@@ -150,23 +149,20 @@
         </div>
 
         <div class="cm-admin-top-actions">
-
             <a
                 href="{{ route('admin.productos.index') }}"
                 class="cm-admin-btn cm-admin-btn--light"
             >
                 ← Volver a productos
             </a>
-
         </div>
 
     </header>
 
-    {{-- Formulario principal --}}
+    {{-- Panel principal --}}
     <section class="cm-admin-panel">
 
         <div class="cm-admin-toolbar">
-
             <div>
                 <h2 class="cm-admin-toolbar-title">
                     Información del producto
@@ -177,7 +173,6 @@
                     y guarda los cambios realizados.
                 </p>
             </div>
-
         </div>
 
         <div class="cm-admin-form-body">
@@ -186,7 +181,6 @@
             @if ($errors->any())
 
                 <div class="cm-admin-form-errors">
-
                     <strong>
                         No se pudo actualizar el producto.
                     </strong>
@@ -196,10 +190,27 @@
                             <li>{{ $error }}</li>
                         @endforeach
                     </ul>
-
                 </div>
 
             @endif
+
+            {{--
+                Obtener la categoría actual.
+
+                Los documentos históricos pueden utilizar:
+                - categoria.id
+                - categoria._id
+
+                El formulario acepta ambas estructuras
+                sin modificar los datos de MongoDB.
+            --}}
+            @php
+                $categoriaActual = old(
+                    'id_categoria',
+                    data_get($producto->categoria, 'id')
+                        ?? data_get($producto->categoria, '_id')
+                );
+            @endphp
 
             <form
                 method="POST"
@@ -234,7 +245,7 @@
 
                     </div>
 
-                    {{-- Nombre --}}
+                    {{-- Nombre del producto --}}
                     <div class="cm-admin-form-field">
 
                         <label
@@ -305,10 +316,8 @@
                                 <option
                                     value="{{ $categoria->_id }}"
                                     @selected(
-                                        old(
-                                            'id_categoria',
-                                            data_get($producto, 'categoria._id')
-                                        ) == $categoria->_id
+                                        (string) $categoriaActual ===
+                                        (string) $categoria->_id
                                     )
                                 >
                                     {{ $categoria->nombre }}

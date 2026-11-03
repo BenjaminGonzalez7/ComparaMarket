@@ -5,18 +5,16 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Producto;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use MongoDB\BSON\ObjectId;
+use MongoDB\Operation\FindOneAndUpdate;
 
 class ProductoController extends Controller
 {
     /*
     |--------------------------------------------------------------------------
-    | Buscar producto por su identificador real
+    | Buscar producto por identificador numérico u ObjectId
     |--------------------------------------------------------------------------
-    |
-    | Compatible con identificadores numericos y ObjectId.
-    | Se utiliza where() para evitar conversiones de find().
-    |
     */
 
     private function buscarProducto($id): Producto
@@ -31,19 +29,17 @@ class ProductoController extends Controller
             abort(404);
         }
 
-        $producto = Producto::where('_id', $productoId)->first();
-
-        if (!$producto) {
-            abort(404);
-        }
-
-        return $producto;
+        return Producto::where('_id', $productoId)->firstOrFail();
     }
 
     /*
     |--------------------------------------------------------------------------
-    | Obtener categorias existentes
+    | Obtener categorías existentes
     |--------------------------------------------------------------------------
+    |
+    | Admitimos categoria.id y categoria._id.
+    | Las categorías continúan embebidas en los productos.
+    |
     */
 
     private function obtenerCategorias()
@@ -51,17 +47,31 @@ class ProductoController extends Controller
         $categorias = Producto::raw(function ($collection) {
             return $collection->aggregate([
                 [
+                    '$project' => [
+                        'categoria_id' => [
+                            '$ifNull' => [
+                                '$categoria.id',
+                                '$categoria._id',
+                            ],
+                        ],
+                        'categoria_nombre' => '$categoria.nombre',
+                    ],
+                ],
+                [
                     '$match' => [
-                        'categoria._id' => [
-                            '$exists' => true,
+                        'categoria_id' => [
+                            '$type' => ['int', 'long'],
+                        ],
+                        'categoria_nombre' => [
+                            '$type' => 'string',
                         ],
                     ],
                 ],
                 [
                     '$group' => [
-                        '_id' => '$categoria._id',
+                        '_id' => '$categoria_id',
                         'nombre' => [
-                            '$first' => '$categoria.nombre',
+                            '$first' => '$categoria_nombre',
                         ],
                     ],
                 ],
@@ -73,12 +83,179 @@ class ProductoController extends Controller
             ]);
         });
 
-        return collect($categorias);
+        return collect($categorias)
+            ->map(function ($categoria) {
+                return (object) [
+                    '_id' => (int) $categoria['_id'],
+                    'nombre' => (string) $categoria['nombre'],
+                ];
+            });
     }
 
     /*
     |--------------------------------------------------------------------------
-    | Listado administrativo de productos
+    | Buscar una categoría existente
+    |--------------------------------------------------------------------------
+    */
+
+    private function buscarCategoria(int $id): ?array
+    {
+        $categoria = $this->obtenerCategorias()
+            ->first(function ($categoria) use ($id) {
+                return (int) $categoria->_id === $id;
+            });
+
+        if (!$categoria) {
+            return null;
+        }
+
+        return [
+            'id' => (int) $categoria->_id,
+            '_id' => (int) $categoria->_id,
+            'nombre' => $categoria->nombre,
+        ];
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Generar ID numérico para categorías nuevas
+    |--------------------------------------------------------------------------
+    */
+
+    private function generarIdCategoria(): int
+    {
+        $categorias = $this->obtenerCategorias();
+
+        $ultimoId = (int) $categorias->max(
+            fn ($categoria) => (int) $categoria->_id
+        );
+
+        $contadores = DB::connection('mongodb')
+            ->getDatabase()
+            ->selectCollection('contadores');
+
+        $contadores->updateOne(
+            ['_id' => 'categorias'],
+            [
+                '$max' => [
+                    'secuencia' => $ultimoId,
+                ],
+            ],
+            ['upsert' => true]
+        );
+
+        $contador = $contadores->findOneAndUpdate(
+            ['_id' => 'categorias'],
+            [
+                '$inc' => [
+                    'secuencia' => 1,
+                ],
+            ],
+            [
+                'returnDocument' =>
+                    FindOneAndUpdate::RETURN_DOCUMENT_AFTER,
+            ]
+        );
+
+        if ($contador === null || !isset($contador['secuencia'])) {
+            throw new \RuntimeException(
+                'No se pudo generar el identificador de la categoría.'
+            );
+        }
+
+        return (int) $contador['secuencia'];
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Generar ID numérico para productos nuevos
+    |--------------------------------------------------------------------------
+    |
+    | Se consulta el mayor ID numérico existente.
+    | Los ObjectId históricos no afectan la secuencia.
+    |
+    | El contador evita reutilizar identificadores anteriores.
+    |
+    */
+
+    private function generarIdProducto(): int
+    {
+        $mongo = DB::connection('mongodb')->getDatabase();
+
+        $productos = $mongo->selectCollection('productos');
+
+        $contadores = $mongo->selectCollection('contadores');
+
+        /*
+         * Buscar el mayor ID numérico existente.
+         */
+
+        $ultimoProducto = $productos->findOne(
+            [
+                '_id' => [
+                    '$type' => ['int', 'long'],
+                ],
+            ],
+            [
+                'sort' => [
+                    '_id' => -1,
+                ],
+                'projection' => [
+                    '_id' => 1,
+                ],
+            ]
+        );
+
+        $ultimoId = $ultimoProducto !== null
+            ? (int) $ultimoProducto['_id']
+            : 0;
+
+        /*
+         * Inicializar o sincronizar el contador.
+         *
+         * Si ya existe con un valor mayor,
+         * no se reduce su secuencia.
+         */
+
+        $contadores->updateOne(
+            ['_id' => 'productos'],
+            [
+                '$max' => [
+                    'secuencia' => $ultimoId,
+                ],
+            ],
+            ['upsert' => true]
+        );
+
+        /*
+         * Incrementar el contador de manera atómica.
+         */
+
+        $contador = $contadores->findOneAndUpdate(
+            ['_id' => 'productos'],
+            [
+                '$inc' => [
+                    'secuencia' => 1,
+                ],
+            ],
+            [
+                'returnDocument' =>
+                    FindOneAndUpdate::RETURN_DOCUMENT_AFTER,
+            ]
+        );
+
+        if ($contador === null || !isset($contador['secuencia'])) {
+            throw new \RuntimeException(
+                'No se pudo generar el identificador del producto.'
+            );
+        }
+
+        return (int) $contador['secuencia'];
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Listado administrativo
     |--------------------------------------------------------------------------
     */
 
@@ -133,14 +310,25 @@ class ProductoController extends Controller
                 'string',
                 'max:255',
             ],
+            'modo_categoria' => [
+                'nullable',
+                'in:existente,nueva',
+            ],
             'id_categoria' => [
-                'required',
+                'nullable',
                 'integer',
+            ],
+            'nueva_categoria' => [
+                'nullable',
+                'string',
+                'max:100',
             ],
         ]);
 
+        $modoCategoria = $datos['modo_categoria'] ?? 'existente';
+
         /*
-         * Verificar codigo de barras unico.
+         * Verificar que el código de barras no exista.
          */
 
         $codigoExiste = Producto::where(
@@ -158,41 +346,93 @@ class ProductoController extends Controller
         }
 
         /*
-         * Verificar que la categoria exista.
+         * Resolver categoría existente o nueva.
          */
 
-        $productoCategoria = Producto::where(
-            'categoria._id',
-            (int) $datos['id_categoria']
-        )->first();
+        if ($modoCategoria === 'nueva') {
 
-        if (!$productoCategoria) {
-            return back()
-                ->withErrors([
-                    'id_categoria' =>
-                        'La categoría seleccionada no existe.',
-                ])
-                ->withInput();
+            $nombreCategoria = trim(
+                $datos['nueva_categoria'] ?? ''
+            );
+
+            if ($nombreCategoria === '') {
+                return back()
+                    ->withErrors([
+                        'nueva_categoria' =>
+                            'Debes ingresar el nombre de la nueva categoría.',
+                    ])
+                    ->withInput();
+            }
+
+            $categoriaRepetida = $this->obtenerCategorias()
+                ->first(function ($categoria) use ($nombreCategoria) {
+                    return mb_strtolower(trim($categoria->nombre))
+                        === mb_strtolower($nombreCategoria);
+                });
+
+            if ($categoriaRepetida) {
+                return back()
+                    ->withErrors([
+                        'nueva_categoria' =>
+                            'Esta categoría ya existe. Selecciónala en la lista.',
+                    ])
+                    ->withInput();
+            }
+
+            $nuevoIdCategoria = $this->generarIdCategoria();
+
+            $categoriaProducto = [
+                'id' => $nuevoIdCategoria,
+                '_id' => $nuevoIdCategoria,
+                'nombre' => $nombreCategoria,
+            ];
+
+        } else {
+
+            if (empty($datos['id_categoria'])) {
+                return back()
+                    ->withErrors([
+                        'id_categoria' =>
+                            'Debes seleccionar una categoría.',
+                    ])
+                    ->withInput();
+            }
+
+            $categoriaProducto = $this->buscarCategoria(
+                (int) $datos['id_categoria']
+            );
+
+            if (!$categoriaProducto) {
+                return back()
+                    ->withErrors([
+                        'id_categoria' =>
+                            'La categoría seleccionada no existe.',
+                    ])
+                    ->withInput();
+            }
         }
 
         /*
-         * Crear producto.
+         * Generar el siguiente ID numérico del producto.
+         */
+
+        $nuevoProductoId = $this->generarIdProducto();
+
+        /*
+         * Crear producto usando el ID generado.
          *
-         * MongoDB puede generar un ObjectId cuando
-         * no se proporciona manualmente el campo _id.
+         * A diferencia de antes, no dejamos que MongoDB
+         * genere automáticamente un ObjectId.
          */
 
         Producto::create([
+            '_id' => $nuevoProductoId,
             'codigo_barra' => $datos['codigo_barra'],
             'nombre' => $datos['nombre'],
             'marca' => $datos['marca'] ?? null,
             'descripcion' => $datos['descripcion'] ?? null,
             'activo' => true,
-            'categoria' => [
-                '_id' => (int) $datos['id_categoria'],
-                'nombre' =>
-                    $productoCategoria->categoria['nombre'],
-            ],
+            'categoria' => $categoriaProducto,
         ]);
 
         return redirect()
@@ -205,7 +445,7 @@ class ProductoController extends Controller
 
     /*
     |--------------------------------------------------------------------------
-    | Formulario para editar producto
+    | Formulario de edición
     |--------------------------------------------------------------------------
     */
 
@@ -257,8 +497,7 @@ class ProductoController extends Controller
         ]);
 
         /*
-         * Verificar que otro producto no tenga
-         * el mismo codigo de barras.
+         * Verificar código de barras duplicado.
          */
 
         $otroProducto = Producto::where(
@@ -278,15 +517,14 @@ class ProductoController extends Controller
         }
 
         /*
-         * Verificar categoria seleccionada.
+         * Obtener categoría seleccionada.
          */
 
-        $productoCategoria = Producto::where(
-            'categoria._id',
+        $categoriaProducto = $this->buscarCategoria(
             (int) $datos['id_categoria']
-        )->first();
+        );
 
-        if (!$productoCategoria) {
+        if (!$categoriaProducto) {
             return back()
                 ->withErrors([
                     'id_categoria' =>
@@ -296,7 +534,7 @@ class ProductoController extends Controller
         }
 
         /*
-         * Actualizar informacion.
+         * Guardar cambios.
          */
 
         $producto->update([
@@ -304,11 +542,7 @@ class ProductoController extends Controller
             'nombre' => $datos['nombre'],
             'marca' => $datos['marca'] ?? null,
             'descripcion' => $datos['descripcion'] ?? null,
-            'categoria' => [
-                '_id' => (int) $datos['id_categoria'],
-                'nombre' =>
-                    $productoCategoria->categoria['nombre'],
-            ],
+            'categoria' => $categoriaProducto,
         ]);
 
         return redirect()

@@ -1,4 +1,3 @@
-
 @extends('layouts.public')
 
 @section('title', 'Nuevo producto | ComparaMarket')
@@ -11,7 +10,7 @@
     /*
     |--------------------------------------------------------------------------
     | Formulario administrativo
-    | Complementa los estilos compartidos de panel-styles.
+    | Misma estética utilizada en Editar producto.
     |--------------------------------------------------------------------------
     */
 
@@ -79,6 +78,69 @@
         font-size: 12px;
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | Selector de modo de categoría
+    |--------------------------------------------------------------------------
+    */
+
+    .cm-category-options {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 18px;
+    }
+
+    .cm-category-option {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 12px 16px;
+        border: 1px solid #dfdbd1;
+        border-radius: 11px;
+        background: #fffdf9;
+        color: #404831;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .cm-category-option:has(input:checked) {
+        border-color: #404831;
+        background: #eaf0e5;
+    }
+
+    .cm-category-option input {
+        width: 16px;
+        height: 16px;
+        accent-color: #404831;
+        cursor: pointer;
+    }
+
+    .cm-category-box {
+        padding: 20px;
+        border: 1px solid #e7e2d8;
+        border-radius: 12px;
+        background: #faf8f3;
+    }
+
+    .cm-category-box[hidden] {
+        display: none !important;
+    }
+
+    .cm-category-note {
+        margin-top: 10px;
+        color: #70745e;
+        font-size: 12px;
+        line-height: 1.6;
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Botones y errores
+    |--------------------------------------------------------------------------
+    */
+
     .cm-admin-form-actions {
         display: flex;
         justify-content: flex-end;
@@ -118,6 +180,10 @@
             grid-column: auto;
         }
 
+        .cm-category-options {
+            flex-direction: column;
+        }
+
         .cm-admin-form-actions {
             flex-direction: column-reverse;
         }
@@ -131,7 +197,7 @@
 
 <div class="cm-admin-page">
 
-    {{-- Encabezado: mismo diseño del catálogo --}}
+    {{-- Encabezado --}}
     <header class="cm-admin-top">
 
         <div>
@@ -150,44 +216,39 @@
         </div>
 
         <div class="cm-admin-top-actions">
-
             <a
                 href="{{ route('admin.productos.index') }}"
                 class="cm-admin-btn cm-admin-btn--light"
             >
                 ← Volver a productos
             </a>
-
         </div>
+
     </header>
 
-    {{-- Formulario principal --}}
+    {{-- Panel principal --}}
     <section class="cm-admin-panel">
 
         <div class="cm-admin-toolbar">
-
             <div>
                 <h2 class="cm-admin-toolbar-title">
                     Información del producto
                 </h2>
 
                 <p class="cm-admin-toolbar-note">
-                    Completa los datos para agregar
-                    un producto al catálogo.
+                    Completa los datos para agregar un producto
+                    al catálogo.
                 </p>
             </div>
-
         </div>
 
         <div class="cm-admin-form-body">
 
             {{-- Errores de validación --}}
             @if ($errors->any())
-
                 <div class="cm-admin-form-errors">
-
                     <strong>
-                        Revisa los siguientes errores:
+                        No se pudo registrar el producto.
                     </strong>
 
                     <ul>
@@ -195,15 +256,14 @@
                             <li>{{ $error }}</li>
                         @endforeach
                     </ul>
-
                 </div>
-
             @endif
 
             <form
                 method="POST"
                 action="{{ route('admin.productos.store') }}"
             >
+
                 @csrf
 
                 <div class="cm-admin-form-grid">
@@ -249,7 +309,7 @@
                             name="nombre"
                             value="{{ old('nombre') }}"
                             maxlength="150"
-                            placeholder="Ej: Arroz 1kg"
+                            placeholder="Ej: Jabón líquido"
                             class="cm-admin-form-control"
                             required
                         >
@@ -272,7 +332,7 @@
                             name="marca"
                             value="{{ old('marca') }}"
                             maxlength="100"
-                            placeholder="Ej: Miraflores"
+                            placeholder="Ej: Familand"
                             class="cm-admin-form-control"
                         >
 
@@ -281,39 +341,109 @@
                     {{-- Categoría --}}
                     <div class="cm-admin-form-field">
 
-                        <label
-                            for="id_categoria"
-                            class="cm-admin-form-label"
-                        >
-                            Categoría
+                        <label class="cm-admin-form-label">
+                            Tipo de categoría
                             <span class="cm-admin-form-required">*</span>
                         </label>
 
-                        <select
-                            id="id_categoria"
-                            name="id_categoria"
-                            class="cm-admin-form-control"
-                            required
+                        <div class="cm-category-options">
+
+                            <label class="cm-category-option">
+                                <input
+                                    type="radio"
+                                    name="modo_categoria"
+                                    value="existente"
+                                    @checked(old('modo_categoria', 'existente') === 'existente')
+                                >
+                                Existente
+                            </label>
+
+                            <label class="cm-category-option">
+                                <input
+                                    type="radio"
+                                    name="modo_categoria"
+                                    value="nueva"
+                                    @checked(old('modo_categoria') === 'nueva')
+                                >
+                                Nueva categoría
+                            </label>
+
+                        </div>
+
+                        {{-- Seleccionar categoría existente --}}
+                        <div
+                            id="cm-categoria-existente"
+                            class="cm-category-box"
                         >
 
-                            <option value="">
-                                Selecciona una categoría
-                            </option>
+                            <label
+                                for="id_categoria"
+                                class="cm-admin-form-label"
+                            >
+                                Seleccionar categoría
+                            </label>
 
-                            @foreach ($categorias as $categoria)
+                            <select
+                                id="id_categoria"
+                                name="id_categoria"
+                                class="cm-admin-form-control"
+                            >
 
-                                <option
-                                    value="{{ $categoria->_id }}"
-                                    @selected(
-                                        old('id_categoria') == $categoria->_id
-                                    )
-                                >
-                                    {{ $categoria->nombre }}
+                                <option value="">
+                                    Selecciona una categoría
                                 </option>
 
-                            @endforeach
+                                @foreach ($categorias as $categoria)
 
-                        </select>
+                                    <option
+                                        value="{{ $categoria->_id }}"
+                                        @selected(
+                                            (string) old('id_categoria') ===
+                                            (string) $categoria->_id
+                                        )
+                                    >
+                                        {{ $categoria->nombre }}
+                                    </option>
+
+                                @endforeach
+
+                            </select>
+
+                        </div>
+
+                        {{-- Crear categoría nueva --}}
+                        <div
+                            id="cm-categoria-nueva"
+                            class="cm-category-box"
+                            hidden
+                        >
+
+                            <label
+                                for="nueva_categoria"
+                                class="cm-admin-form-label"
+                            >
+                                Nombre de la nueva categoría
+                                <span class="cm-admin-form-required">*</span>
+                            </label>
+
+                            <input
+                                type="text"
+                                id="nueva_categoria"
+                                name="nueva_categoria"
+                                value="{{ old('nueva_categoria') }}"
+                                maxlength="100"
+                                placeholder="Ej: Higiene y limpieza"
+                                class="cm-admin-form-control"
+                                disabled
+                            >
+
+                            <p class="cm-category-note">
+                                La categoría se registrará junto
+                                con el nuevo producto y quedará
+                                disponible para futuros registros.
+                            </p>
+
+                        </div>
 
                     </div>
 
@@ -344,7 +474,7 @@
 
                 </div>
 
-                {{-- Botones con el estilo del panel --}}
+                {{-- Acciones --}}
                 <div class="cm-admin-form-actions">
 
                     <a
@@ -370,5 +500,61 @@
     </section>
 
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+
+        const opciones = document.querySelectorAll(
+            'input[name="modo_categoria"]'
+        );
+
+        const contenedorExistente = document.getElementById(
+            'cm-categoria-existente'
+        );
+
+        const contenedorNueva = document.getElementById(
+            'cm-categoria-nueva'
+        );
+
+        const selectorExistente = document.getElementById(
+            'id_categoria'
+        );
+
+        const campoNueva = document.getElementById(
+            'nueva_categoria'
+        );
+
+        function actualizarModoCategoria() {
+
+            const seleccionada = document.querySelector(
+                'input[name="modo_categoria"]:checked'
+            );
+
+            const modo = seleccionada
+                ? seleccionada.value
+                : 'existente';
+
+            const esNueva = modo === 'nueva';
+
+            contenedorExistente.hidden = esNueva;
+            contenedorNueva.hidden = !esNueva;
+
+            selectorExistente.disabled = esNueva;
+            selectorExistente.required = !esNueva;
+
+            campoNueva.disabled = !esNueva;
+            campoNueva.required = esNueva;
+        }
+
+        opciones.forEach(function (opcion) {
+            opcion.addEventListener(
+                'change',
+                actualizarModoCategoria
+            );
+        });
+
+        actualizarModoCategoria();
+    });
+</script>
 
 @endsection

@@ -25,8 +25,8 @@ class PrecioController extends Controller
         | 1. NORMALIZAR IDENTIFICADOR DEL PRODUCTO
         |--------------------------------------------------------------------------
         |
-        | ComparaMarket utiliza productos con identificadores
-        | numéricos y productos con ObjectId de MongoDB.
+        | Los productos pueden utilizar identificadores
+        | numericos o ObjectId de MongoDB.
         |
         */
 
@@ -34,7 +34,7 @@ class PrecioController extends Controller
 
         if (preg_match('/^[a-f0-9]{24}$/i', $idTexto)) {
 
-            $productoId = $idTexto;
+            $productoId = new ObjectId($idTexto);
 
         } elseif (ctype_digit($idTexto)) {
 
@@ -48,12 +48,18 @@ class PrecioController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | 2. VERIFICAR QUE EL PRODUCTO ESTÉ ACTIVO
+        | 2. VERIFICAR QUE EL PRODUCTO EXISTA Y ESTE ACTIVO
         |--------------------------------------------------------------------------
+        |
+        | Utilizamos where('_id', ...) en lugar de findOrFail().
+        | Esto evita problemas con los tipos de identificadores
+        | de MongoDB.
+        |
         */
 
-        $producto = Producto::where('activo', true)
-            ->findOrFail($productoId);
+        $producto = Producto::where('_id', $productoId)
+            ->where('activo', true)
+            ->firstOrFail();
 
         /*
         |--------------------------------------------------------------------------
@@ -78,10 +84,6 @@ class PrecioController extends Controller
         |--------------------------------------------------------------------------
         | 4. OBTENER LA SUCURSAL ACTIVA
         |--------------------------------------------------------------------------
-        |
-        | Las sucursales actuales utilizan identificadores
-        | numéricos. Se conserva este comportamiento.
-        |
         */
 
         $sucursal = Sucursal::where(
@@ -95,20 +97,24 @@ class PrecioController extends Controller
         |--------------------------------------------------------------------------
         | 5. OBTENER IDENTIFICADOR DEL USUARIO
         |--------------------------------------------------------------------------
-        |
-        | Se admiten identificadores numéricos y ObjectId.
-        |
         */
 
-        $usuarioId = $request->user()->getKey();
+        $usuario = $request->user();
+
+        if (!$usuario) {
+            return redirect()
+                ->route('login');
+        }
+
+        $usuarioId = $usuario->getKey();
 
         if ($usuarioId instanceof ObjectId) {
 
-            // Conservar el ObjectId original.
+            // Mantener ObjectId original.
 
         } elseif (is_int($usuarioId)) {
 
-            // Conservar el entero original.
+            // Mantener identificador numerico.
 
         } elseif (is_string($usuarioId)) {
 
@@ -138,11 +144,11 @@ class PrecioController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | 6. CONEXIÓN A LAS COLECCIONES DE MONGODB
+        | 6. OBTENER COLECCIONES DE MONGODB
         |--------------------------------------------------------------------------
         */
 
-        $mongo = DB::connection('mongodb')->getMongoDB();
+        $mongo = DB::connection('mongodb')->getDatabase();
 
         $coleccionPrecios = $mongo->selectCollection('precios');
 
@@ -150,14 +156,8 @@ class PrecioController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | 7. OBTENER EL MAYOR ID NUMÉRICO EXISTENTE
+        | 7. OBTENER EL MAYOR ID NUMERICO EXISTENTE
         |--------------------------------------------------------------------------
-        |
-        | Buscamos únicamente identificadores numéricos.
-        |
-        | Los documentos que utilicen ObjectId no interfieren
-        | con la secuencia de los precios numéricos.
-        |
         */
 
         $ultimoPrecioNumerico = $coleccionPrecios->findOne(
@@ -184,17 +184,11 @@ class PrecioController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | 8. INICIALIZAR O SINCRONIZAR EL CONTADOR
+        | 8. SINCRONIZAR CONTADOR
         |--------------------------------------------------------------------------
         |
-        | Si no existe el documento:
-        |   Se crea automáticamente.
-        |
-        | Si ya existe:
-        |   Se conserva la secuencia más alta.
-        |
-        | Esto impide que el contador vuelva a comenzar
-        | desde 1 cuando ya existen precios registrados.
+        | Se conserva la secuencia mas alta.
+        | El contador no retrocede.
         |
         */
 
@@ -214,12 +208,8 @@ class PrecioController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | 9. OBTENER EL SIGUIENTE IDENTIFICADOR
+        | 9. GENERAR SIGUIENTE IDENTIFICADOR
         |--------------------------------------------------------------------------
-        |
-        | La operación $inc es atómica: dos solicitudes
-        | no obtendrán el mismo número del contador.
-        |
         */
 
         $contador = $coleccionContadores->findOneAndUpdate(
@@ -252,13 +242,11 @@ class PrecioController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | 10. GUARDAR EL NUEVO PRECIO
+        | 10. GUARDAR EL PRECIO
         |--------------------------------------------------------------------------
         |
-        | Cada registro es independiente.
-        |
-        | Los precios anteriores no se sobrescriben,
-        | por lo que pueden consultarse en el historial.
+        | Cada registro se almacena de manera independiente,
+        | conservando los precios anteriores como historial.
         |
         */
 
@@ -268,7 +256,7 @@ class PrecioController extends Controller
             'producto_id' => $productoId,
 
             'sucursal' => [
-                '_id' => (int) $sucursal->id,
+                '_id' => (int) $sucursal->getKey(),
                 'nombre' => $sucursal->nombre,
                 'comuna' => $sucursal->comuna,
             ],
@@ -288,7 +276,7 @@ class PrecioController extends Controller
 
         return redirect()
             ->route('productos.show', [
-                'id' => $producto->id,
+                'id' => (string) $producto->getKey(),
             ])
             ->with(
                 'success',
