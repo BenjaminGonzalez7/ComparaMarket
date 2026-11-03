@@ -17,7 +17,7 @@ class ProductoController extends Controller
     |
     | Compatible con identificadores numericos y ObjectId.
     | Evitamos findOrFail porque el modelo Producto utiliza
-    | keyType string y algunos documentos tienen _id numerico.
+    | keyType string y algunos documentos pueden tener _id numerico.
     |
     */
 
@@ -51,6 +51,30 @@ class ProductoController extends Controller
 
     /*
     |--------------------------------------------------------------------------
+    | Obtener identificador de sucursal desde un registro de precio
+    |--------------------------------------------------------------------------
+    |
+    | Los precios contienen una copia embebida de la sucursal.
+    | Admitimos tanto sucursal._id como sucursal.id.
+    |
+    */
+
+    private function obtenerSucursalId($precio): ?string
+    {
+        $sucursal = $precio->sucursal ?? [];
+
+        $id = data_get($sucursal, '_id')
+            ?? data_get($sucursal, 'id');
+
+        if ($id === null) {
+            return null;
+        }
+
+        return (string) $id;
+    }
+
+    /*
+    |--------------------------------------------------------------------------
     | Inicio / Dashboard
     |--------------------------------------------------------------------------
     */
@@ -64,9 +88,21 @@ class ProductoController extends Controller
 
                 $query->where(function ($query) use ($buscar) {
 
-                    $query->where('nombre', 'like', '%' . $buscar . '%')
-                        ->orWhere('marca', 'like', '%' . $buscar . '%')
-                        ->orWhere('codigo_barra', 'like', '%' . $buscar . '%');
+                    $query->where(
+                        'nombre',
+                        'like',
+                        '%' . $buscar . '%'
+                    )
+                    ->orWhere(
+                        'marca',
+                        'like',
+                        '%' . $buscar . '%'
+                    )
+                    ->orWhere(
+                        'codigo_barra',
+                        'like',
+                        '%' . $buscar . '%'
+                    );
 
                 });
 
@@ -95,9 +131,21 @@ class ProductoController extends Controller
 
                 $query->where(function ($query) use ($buscar) {
 
-                    $query->where('nombre', 'like', '%' . $buscar . '%')
-                        ->orWhere('marca', 'like', '%' . $buscar . '%')
-                        ->orWhere('codigo_barra', 'like', '%' . $buscar . '%');
+                    $query->where(
+                        'nombre',
+                        'like',
+                        '%' . $buscar . '%'
+                    )
+                    ->orWhere(
+                        'marca',
+                        'like',
+                        '%' . $buscar . '%'
+                    )
+                    ->orWhere(
+                        'codigo_barra',
+                        'like',
+                        '%' . $buscar . '%'
+                    );
 
                 });
 
@@ -119,21 +167,18 @@ class ProductoController extends Controller
 
     public function show($id)
     {
-        /*
-         * Buscar el producto utilizando el tipo de
-         * identificador correspondiente en MongoDB.
-         */
-
         $productoId = $this->obtenerProductoId($id);
 
         $producto = $this->buscarProducto($id);
 
         /*
-         * Obtener los precios registrados del producto.
+         * Obtener todos los precios registrados del producto.
          */
 
-        $precios = Precio::where('producto_id', $productoId)
-            ->get();
+        $precios = Precio::where(
+            'producto_id',
+            $productoId
+        )->get();
 
         /*
          * Obtener el precio mas reciente por sucursal.
@@ -169,16 +214,12 @@ class ProductoController extends Controller
         $menorPrecio = $preciosVigentes->min('valor');
 
         /*
-         * Obtener las sucursales activas.
+         * Obtener sucursales activas.
          */
 
         $sucursales = Sucursal::where('activo', true)
             ->orderBy('nombre')
             ->get();
-
-        /*
-         * Mostrar detalle del producto.
-         */
 
         return view('productos.show', [
             'producto' => $producto,
@@ -190,34 +231,128 @@ class ProductoController extends Controller
 
     /*
     |--------------------------------------------------------------------------
-    | Historial de precios
+    | Historial de precios con filtro por sucursal
     |--------------------------------------------------------------------------
+    |
+    | RF08:
+    | Permitir consultar los precios historicos de un producto
+    | en una sucursal determinada.
+    |
+    | Sin filtro:
+    | Se muestran los registros de todas las sucursales.
+    |
+    | Con filtro:
+    | Se muestran solamente los registros de la sucursal elegida.
+    |
     */
 
-    public function historial($id)
+    public function historial(Request $request, $id)
     {
-        /*
-         * Compatible con identificadores numericos
-         * y ObjectId de MongoDB.
-         */
-
         $productoId = $this->obtenerProductoId($id);
 
         $producto = $this->buscarProducto($id);
 
         /*
-         * Obtener todos los registros historicos
-         * del producto ordenados por fecha.
+         * Validar el identificador recibido desde el formulario.
          */
 
-        $historial = Precio::where('producto_id', $productoId)
+        $datos = $request->validate([
+            'sucursal' => [
+                'nullable',
+                'string',
+                'max:100',
+            ],
+        ]);
+
+        $sucursalSeleccionada = (string) (
+            $datos['sucursal'] ?? ''
+        );
+
+        /*
+         * Obtener todos los precios del producto.
+         *
+         * Conservamos los registros originales de MongoDB.
+         */
+
+        $historialCompleto = Precio::where(
+            'producto_id',
+            $productoId
+        )
             ->orderByDesc('fecha_hora')
             ->orderByDesc('_id')
             ->get();
 
+        /*
+         * Construir las opciones del selector utilizando
+         * las sucursales presentes en el historial real.
+         *
+         * Esto permite consultar incluso registros de
+         * sucursales que actualmente estan desactivadas.
+         */
+
+        $sucursalesHistorial = $historialCompleto
+            ->map(function ($precio) {
+
+                $idSucursal = $this->obtenerSucursalId($precio);
+
+                if ($idSucursal === null) {
+                    return null;
+                }
+
+                $sucursal = $precio->sucursal ?? [];
+
+                $nombre = data_get($sucursal, 'nombre');
+
+                if (!$nombre) {
+                    $nombre = 'Sucursal ' . $idSucursal;
+                }
+
+                return [
+                    'id' => $idSucursal,
+                    'nombre' => (string) $nombre,
+                ];
+
+            })
+            ->filter()
+            ->unique('id')
+            ->sortBy('nombre')
+            ->values();
+
+        /*
+         * Aplicar el filtro por sucursal cuando corresponda.
+         *
+         * La comparacion por string permite manejar
+         * identificadores numericos embebidos sin
+         * problemas de conversion de tipos.
+         */
+
+        if ($sucursalSeleccionada !== '') {
+
+            $historial = $historialCompleto
+                ->filter(function ($precio) use ($sucursalSeleccionada) {
+
+                    return $this->obtenerSucursalId($precio)
+                        === $sucursalSeleccionada;
+
+                })
+                ->values();
+
+        } else {
+
+            $historial = $historialCompleto;
+
+        }
+
+        /*
+         * Enviar el historial filtrado y las opciones
+         * a la vista Blade.
+         */
+
         return view('productos.historial', [
             'producto' => $producto,
             'historial' => $historial,
+            'sucursalesHistorial' => $sucursalesHistorial,
+            'sucursalSeleccionada' => $sucursalSeleccionada,
         ]);
     }
 }

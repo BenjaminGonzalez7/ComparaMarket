@@ -1,4 +1,3 @@
-
 @extends('layouts.public')
 
 @section('title', 'Historial - ' . $producto->nombre . ' | ComparaMarket')
@@ -6,7 +5,7 @@
 @php
     /*
     |--------------------------------------------------------------------------
-    | PERÍODO SELECCIONADO
+    | FILTROS DEL HISTORIAL
     |--------------------------------------------------------------------------
     */
 
@@ -16,13 +15,20 @@
         $periodo = '1';
     }
 
-    $meses = (int) $periodo;
-    $fechaInicio = now()->subMonths($meses);
+    $sucursalSeleccionada = (string) ($sucursalSeleccionada ?? '');
+
+    $sucursalesHistorial = $sucursalesHistorial ?? collect();
+
+    $fechaInicio = now()->subMonths((int) $periodo);
 
     /*
     |--------------------------------------------------------------------------
-    | FILTRAR HISTORIAL
+    | APLICAR EL FILTRO DE PERÍODO
     |--------------------------------------------------------------------------
+    |
+    | El controlador ya entrega el historial filtrado por sucursal.
+    | Nunca recuperamos datos de otras sucursales ni fechas.
+    |
     */
 
     $registrosPeriodo = $historial
@@ -36,23 +42,14 @@
         })
         ->values();
 
-    /*
-    |--------------------------------------------------------------------------
-    | CONSERVAR EL COMPORTAMIENTO ORIGINAL
-    | Si no hay registros en el período, mostrar todo el historial.
-    |--------------------------------------------------------------------------
-    */
-
     $sinRegistrosPeriodo = $registrosPeriodo->isEmpty()
         && $historial->isNotEmpty();
 
-    $historialFiltrado = $sinRegistrosPeriodo
-        ? $historial->values()
-        : $registrosPeriodo;
+    $historialFiltrado = $registrosPeriodo;
 
     /*
     |--------------------------------------------------------------------------
-    | ORDENAMIENTO
+    | ORDENAR REGISTROS
     |--------------------------------------------------------------------------
     */
 
@@ -111,13 +108,21 @@
         : null;
 
     $cantidadRegistros = $historialFiltrado->count();
+
+    $nombreSucursalSeleccionada = $sucursalSeleccionada === ''
+        ? 'Todas las sucursales'
+        : collect($sucursalesHistorial)
+            ->firstWhere('id', $sucursalSeleccionada)['nombre']
+                ?? 'Sucursal seleccionada';
 @endphp
 
 @push('styles')
 <style>
-    /* ========================================
-       COMPARAMARKET - HISTORIAL DE PRECIOS
-       ======================================== */
+    /*
+    |--------------------------------------------------------------------------
+    | COMPARAMARKET - HISTORIAL DE PRECIOS
+    |--------------------------------------------------------------------------
+    */
 
     .hi-page {
         width: 100%;
@@ -131,9 +136,11 @@
         text-decoration: none;
     }
 
-    /* ========================================
-       NAVEGACIÓN
-       ======================================== */
+    /*
+    |--------------------------------------------------------------------------
+    | NAVEGACIÓN
+    |--------------------------------------------------------------------------
+    */
 
     .hi-navigation {
         display: flex;
@@ -170,9 +177,11 @@
         font-weight: 750;
     }
 
-    /* ========================================
-       PORTADA
-       ======================================== */
+    /*
+    |--------------------------------------------------------------------------
+    | PORTADA
+    |--------------------------------------------------------------------------
+    */
 
     .hi-hero {
         position: relative;
@@ -253,7 +262,11 @@
         line-height: 1.8;
     }
 
-    /* Tarjeta ilustrativa */
+    /*
+    |--------------------------------------------------------------------------
+    | TARJETA ILUSTRATIVA
+    |--------------------------------------------------------------------------
+    */
 
     .hi-preview {
         width: 100%;
@@ -307,9 +320,11 @@
         font-weight: 800;
     }
 
-    /* ========================================
-       FILTROS
-       ======================================== */
+    /*
+    |--------------------------------------------------------------------------
+    | FILTROS
+    |--------------------------------------------------------------------------
+    */
 
     .hi-filter-panel {
         display: flex;
@@ -317,7 +332,7 @@
         justify-content: space-between;
         flex-wrap: wrap;
         gap: 24px;
-        margin-top: 0;
+        margin-top: 22px;
         margin-bottom: 22px;
         padding: 25px 31px;
         border: 1px solid #40483115;
@@ -395,9 +410,11 @@
         line-height: 1.7;
     }
 
-    /* ========================================
-       ESTADÍSTICAS
-       ======================================== */
+    /*
+    |--------------------------------------------------------------------------
+    | ESTADÍSTICAS
+    |--------------------------------------------------------------------------
+    */
 
     .hi-stats {
         display: grid;
@@ -452,9 +469,11 @@
         line-height: 1.7;
     }
 
-    /* ========================================
-       SECCIONES
-       ======================================== */
+    /*
+    |--------------------------------------------------------------------------
+    | SECCIONES
+    |--------------------------------------------------------------------------
+    */
 
     .hi-section {
         margin-top: 43px;
@@ -503,9 +522,11 @@
         font-weight: 850;
     }
 
-    /* ========================================
-       GRÁFICO
-       ======================================== */
+    /*
+    |--------------------------------------------------------------------------
+    | GRÁFICO
+    |--------------------------------------------------------------------------
+    */
 
     .hi-chart-card {
         padding: 29px;
@@ -569,9 +590,11 @@
         line-height: 1.7;
     }
 
-    /* ========================================
-       TABLA DEL HISTORIAL
-       ======================================== */
+    /*
+    |--------------------------------------------------------------------------
+    | TABLA DE HISTORIAL
+    |--------------------------------------------------------------------------
+    */
 
     .hi-table-card {
         overflow: hidden;
@@ -688,9 +711,11 @@
         line-height: 1.7;
     }
 
-    /* ========================================
-       SIN REGISTROS
-       ======================================== */
+    /*
+    |--------------------------------------------------------------------------
+    | ESTADOS SIN REGISTROS
+    |--------------------------------------------------------------------------
+    */
 
     .hi-empty {
         display: flex;
@@ -730,9 +755,11 @@
         line-height: 1.7;
     }
 
-    /* ========================================
-       AVISO INFORMATIVO
-       ======================================== */
+    /*
+    |--------------------------------------------------------------------------
+    | INFORMACIÓN FINAL
+    |--------------------------------------------------------------------------
+    */
 
     .hi-info {
         display: flex;
@@ -763,9 +790,11 @@
         line-height: 1.8;
     }
 
-    /* ========================================
-       ACCESIBILIDAD
-       ======================================== */
+    /*
+    |--------------------------------------------------------------------------
+    | ACCESIBILIDAD
+    |--------------------------------------------------------------------------
+    */
 
     .hi-page a:focus-visible,
     .hi-page button:focus-visible,
@@ -774,9 +803,11 @@
         outline-offset: 3px;
     }
 
-    /* ========================================
-       TABLETS
-       ======================================== */
+    /*
+    |--------------------------------------------------------------------------
+    | TABLETS
+    |--------------------------------------------------------------------------
+    */
 
     @media (max-width: 1050px) {
         .hi-hero {
@@ -800,9 +831,11 @@
         }
     }
 
-    /* ========================================
-       CELULARES
-       ======================================== */
+    /*
+    |--------------------------------------------------------------------------
+    | CELULARES
+    |--------------------------------------------------------------------------
+    */
 
     @media (max-width: 700px) {
         .hi-page {
@@ -893,14 +926,11 @@
 </style>
 @endpush
 
-
 @section('content')
 
 <div class="hi-page">
 
-    {{-- ====================================
-         NAVEGACIÓN
-         ==================================== --}}
+    {{-- NAVEGACIÓN --}}
 
     <nav class="hi-navigation" aria-label="Navegación del historial">
 
@@ -918,10 +948,7 @@
 
     </nav>
 
-
-    {{-- ====================================
-         PORTADA PRINCIPAL
-         ==================================== --}}
+    {{-- PORTADA --}}
 
     <section class="hi-hero">
 
@@ -945,9 +972,6 @@
             </p>
 
         </div>
-
-
-        {{-- TARJETA ILUSTRATIVA --}}
 
         <div class="hi-hero-visual">
 
@@ -991,15 +1015,8 @@
                 </div>
 
                 <div class="hi-preview-bottom">
-
-                    <strong>
-                        Consulta los cambios
-                    </strong>
-
-                    <span>
-                        Por período
-                    </span>
-
+                    <strong>Consulta los cambios</strong>
+                    <span>Por período y sucursal</span>
                 </div>
 
             </div>
@@ -1008,14 +1025,142 @@
 
     </section>
 
+    {{-- FILTROS POR SUCURSAL Y PERÍODO --}}
 
+    <section
+        class="hi-filter-panel"
+        aria-labelledby="hi-filter-title"
+    >
 
+        <div class="hi-filter-heading">
 
-    {{-- ====================================
-         ESTADÍSTICAS
-         ==================================== --}}
+            <h2 id="hi-filter-title">
+                Filtrar historial
+            </h2>
 
-    <section class="hi-stats" aria-label="Resumen de precios históricos">
+            <p>
+                Selecciona la sucursal y el período que deseas consultar.
+            </p>
+
+        </div>
+
+        <form
+            method="GET"
+            action="{{ route('productos.historial', $producto->id) }}"
+            class="hi-filter-form"
+        >
+
+            {{-- FILTRO POR SUCURSAL --}}
+
+            <label
+                for="sucursal"
+                class="hi-filter-label"
+            >
+                Sucursal
+            </label>
+
+            <select
+                id="sucursal"
+                name="sucursal"
+                class="hi-filter-select"
+            >
+
+                <option
+                    value=""
+                    @selected($sucursalSeleccionada === '')
+                >
+                    Todas las sucursales
+                </option>
+
+                @foreach ($sucursalesHistorial as $sucursal)
+
+                    <option
+                        value="{{ $sucursal['id'] }}"
+                        @selected(
+                            $sucursalSeleccionada === (string) $sucursal['id']
+                        )
+                    >
+                        {{ $sucursal['nombre'] }}
+                    </option>
+
+                @endforeach
+
+            </select>
+
+            {{-- FILTRO POR PERÍODO --}}
+
+            <label
+                for="periodo"
+                class="hi-filter-label"
+            >
+                Período
+            </label>
+
+            <select
+                id="periodo"
+                name="periodo"
+                class="hi-filter-select"
+            >
+
+                <option
+                    value="1"
+                    @selected($periodo === '1')
+                >
+                    Último mes
+                </option>
+
+                <option
+                    value="3"
+                    @selected($periodo === '3')
+                >
+                    Últimos 3 meses
+                </option>
+
+                <option
+                    value="6"
+                    @selected($periodo === '6')
+                >
+                    Últimos 6 meses
+                </option>
+
+                <option
+                    value="12"
+                    @selected($periodo === '12')
+                >
+                    Últimos 12 meses
+                </option>
+
+            </select>
+
+            <button
+                type="submit"
+                class="hi-filter-button"
+            >
+                Aplicar filtro
+            </button>
+
+        </form>
+
+    </section>
+
+    {{-- AVISO CUANDO NO HAY REGISTROS EN EL PERÍODO --}}
+
+    @if ($sinRegistrosPeriodo)
+
+        <div class="hi-filter-notice" role="status">
+            No encontramos registros en el período seleccionado
+            para la sucursal consultada. Prueba con otro período
+            o selecciona otra sucursal.
+        </div>
+
+    @endif
+
+    {{-- ESTADÍSTICAS --}}
+
+    <section
+        class="hi-stats"
+        aria-label="Resumen de precios históricos"
+    >
 
         {{-- PRECIO RECIENTE --}}
 
@@ -1045,7 +1190,6 @@
 
         </article>
 
-
         {{-- PRECIO MÍNIMO --}}
 
         <article class="hi-stat-card minimum">
@@ -1069,11 +1213,10 @@
             </strong>
 
             <p class="hi-stat-description">
-                Menor precio encontrado entre los registros.
+                Menor precio encontrado entre los registros mostrados.
             </p>
 
         </article>
-
 
         {{-- PRECIO MÁXIMO --}}
 
@@ -1098,17 +1241,14 @@
             </strong>
 
             <p class="hi-stat-description">
-                Mayor precio encontrado entre los registros.
+                Mayor precio encontrado entre los registros mostrados.
             </p>
 
         </article>
 
     </section>
 
-
-    {{-- ====================================
-         GRÁFICO DE EVOLUCIÓN
-         ==================================== --}}
+    {{-- GRÁFICO DE EVOLUCIÓN --}}
 
     <section class="hi-section">
 
@@ -1137,88 +1277,6 @@
             </span>
 
         </div>
-        {{-- ====================================
-         FILTRO POR PERÍODO
-         ==================================== --}}
-
-    <section class="hi-filter-panel" aria-labelledby="hi-filter-title">
-
-        <div class="hi-filter-heading">
-
-            <h2 id="hi-filter-title">
-                Filtrar historial
-            </h2>
-
-            <p>
-                Selecciona el período que deseas consultar.
-            </p>
-
-        </div>
-
-        <form
-            method="GET"
-            action="{{ route('productos.historial', $producto->id) }}"
-            class="hi-filter-form"
-        >
-
-            <label
-                for="periodo"
-                class="hi-filter-label"
-            >
-                Período
-            </label>
-
-            <select
-                id="periodo"
-                name="periodo"
-                class="hi-filter-select"
-            >
-
-                <option value="1" @selected($periodo === '1')>
-                    Último mes
-                </option>
-
-                <option value="3" @selected($periodo === '3')>
-                    Últimos 3 meses
-                </option>
-
-                <option value="6" @selected($periodo === '6')>
-                    Últimos 6 meses
-                </option>
-
-                <option value="12" @selected($periodo === '12')>
-                    Últimos 12 meses
-                </option>
-
-            </select>
-
-            <button
-                type="submit"
-                class="hi-filter-button"
-            >
-                Aplicar filtro
-            </button>
-
-        </form>
-
-    </section>
-
-
-    {{-- AVISO CUANDO NO HAY REGISTROS EN EL PERÍODO --}}
-
-    @if ($sinRegistrosPeriodo)
-
-        <div class="hi-filter-notice" role="status">
-
-            No encontramos registros durante el período seleccionado.
-            Para que puedas consultar la información disponible,
-            estamos mostrando el historial completo del producto.
-
-        </div>
-
-    @endif
-
-
 
         @if ($historialGrafico->isEmpty())
 
@@ -1248,8 +1306,8 @@
                 </h3>
 
                 <p>
-                    Todavía no existen registros de precios
-                    con fecha para mostrar la evolución de este producto.
+                    No existen registros con fecha que coincidan
+                    con la sucursal y el período seleccionados.
                 </p>
 
             </div>
@@ -1265,10 +1323,8 @@
                     </h3>
 
                     <span class="hi-chart-legend">
-
                         <span class="hi-chart-dot"></span>
                         Precio registrado (CLP)
-
                     </span>
 
                 </div>
@@ -1284,10 +1340,22 @@
                 </div>
 
                 <p class="hi-chart-caption">
-                    El gráfico incluye los registros históricos
-                    disponibles de las distintas sucursales.
-                    Cada punto representa un precio registrado
-                    en una fecha determinada.
+
+                    @if ($sucursalSeleccionada === '')
+
+                        El gráfico incluye los registros históricos
+                        disponibles de las distintas sucursales.
+                        Cada punto representa un precio registrado
+                        en una fecha determinada.
+
+                    @else
+
+                        El gráfico muestra únicamente los precios
+                        registrados en {{ $nombreSucursalSeleccionada }}
+                        durante el período seleccionado.
+
+                    @endif
+
                 </p>
 
             </div>
@@ -1296,10 +1364,7 @@
 
     </section>
 
-
-    {{-- ====================================
-         REGISTROS HISTÓRICOS
-         ==================================== --}}
+    {{-- REGISTROS HISTÓRICOS --}}
 
     <section class="hi-section">
 
@@ -1329,7 +1394,6 @@
 
         </div>
 
-
         @if ($historialOrdenado->isEmpty())
 
             <div class="hi-empty">
@@ -1357,8 +1421,8 @@
                 </h3>
 
                 <p>
-                    Todavía no existen precios registrados
-                    para este producto.
+                    No existen precios registrados que coincidan
+                    con los filtros seleccionados.
                 </p>
 
             </div>
@@ -1374,27 +1438,11 @@
                         <thead>
 
                             <tr>
-
-                                <th scope="col">
-                                    Sucursal
-                                </th>
-
-                                <th scope="col">
-                                    Comuna
-                                </th>
-
-                                <th scope="col">
-                                    Precio
-                                </th>
-
-                                <th scope="col">
-                                    Fecha y hora
-                                </th>
-
-                                <th scope="col">
-                                    Registrado por
-                                </th>
-
+                                <th scope="col">Sucursal</th>
+                                <th scope="col">Comuna</th>
+                                <th scope="col">Precio</th>
+                                <th scope="col">Fecha y hora</th>
+                                <th scope="col">Registrado por</th>
                             </tr>
 
                         </thead>
@@ -1404,13 +1452,11 @@
                             @foreach ($historialOrdenado as $precio)
 
                                 @php
-
                                     $esMinimo = $precioMinimo !== null
                                         && (float) $precio->valor === $precioMinimo;
 
                                     $esMaximo = $precioMaximo !== null
                                         && (float) $precio->valor === $precioMaximo;
-
                                 @endphp
 
                                 <tr class="{{ $esMinimo ? 'hi-minimum-row' : '' }}">
@@ -1440,24 +1486,18 @@
                                             </span>
 
                                             <strong class="hi-branch-name">
-
-                                                {{ $precio->sucursal['nombre'] ?? 'Sin sucursal' }}
-
+                                                {{ data_get($precio->sucursal, 'nombre', 'Sin sucursal') }}
                                             </strong>
 
                                         </div>
 
                                     </td>
 
-
                                     {{-- COMUNA --}}
 
                                     <td>
-
-                                        {{ $precio->sucursal['comuna'] ?? 'Sin comuna' }}
-
+                                        {{ data_get($precio->sucursal, 'comuna', 'Sin comuna') }}
                                     </td>
-
 
                                     {{-- PRECIO --}}
 
@@ -1479,7 +1519,6 @@
 
                                     </td>
 
-
                                     {{-- FECHA Y HORA --}}
 
                                     <td>
@@ -1496,13 +1535,10 @@
 
                                     </td>
 
-
                                     {{-- USUARIO --}}
 
                                     <td>
-
                                         {{ $precio->usuario->correo ?? 'Sin usuario' }}
-
                                     </td>
 
                                 </tr>
@@ -1530,10 +1566,7 @@
 
     </section>
 
-
-    {{-- ====================================
-         INFORMACIÓN FINAL
-         ==================================== --}}
+    {{-- INFORMACIÓN FINAL --}}
 
     <aside class="hi-info">
 
@@ -1569,10 +1602,7 @@
 
 @endsection
 
-
-{{-- ========================================
-     CHART.JS
-     ======================================== --}}
+{{-- CHART.JS --}}
 
 @if ($historialGrafico->isNotEmpty())
 
@@ -1601,6 +1631,7 @@
                     type: 'line',
 
                     data: {
+
                         labels: fechas,
 
                         datasets: [
@@ -1627,6 +1658,7 @@
                     },
 
                     options: {
+
                         responsive: true,
                         maintainAspectRatio: false,
 
@@ -1642,17 +1674,22 @@
                             },
 
                             tooltip: {
+
                                 backgroundColor: '#404831',
                                 titleColor: '#FFFFFF',
                                 bodyColor: '#F5E5C6',
+
                                 padding: 13,
                                 displayColors: false,
 
                                 callbacks: {
+
                                     label: function (context) {
+
                                         return 'Precio: ' + formatoPrecio(
                                             context.parsed.y
                                         );
+
                                     }
                                 }
                             }
@@ -1661,11 +1698,13 @@
                         scales: {
 
                             x: {
+
                                 grid: {
                                     display: false
                                 },
 
                                 ticks: {
+
                                     color: '#747661',
 
                                     font: {
@@ -1678,6 +1717,7 @@
                             },
 
                             y: {
+
                                 beginAtZero: false,
 
                                 grid: {
@@ -1685,6 +1725,7 @@
                                 },
 
                                 ticks: {
+
                                     color: '#747661',
 
                                     font: {
@@ -1698,7 +1739,6 @@
                             }
                         }
                     }
-
                 });
 
             });
