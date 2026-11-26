@@ -2,25 +2,22 @@
 
 namespace Database\Seeders;
 
+use App\Models\Rol;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 
 class RolSeeder extends Seeder
 {
     /**
-     * Run the database seeds.
+     * Registrar los roles iniciales de ComparaMarket.
      */
     public function run(): void
     {
-        DB::table('rol')->insertOrIgnore([
-            [
-                'id_rol' => 1,
-                'nombre' => 'usuario',
-            ],
-            [
-                'id_rol' => 2,
-                'nombre' => 'administrador',
-            ],
+        Rol::firstOrCreate([
+            'nombre' => 'administrador',
+        ]);
+
+        Rol::firstOrCreate([
+            'nombre' => 'usuario',
         ]);
     }
 }

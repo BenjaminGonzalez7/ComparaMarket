@@ -30,10 +30,14 @@ class Rol extends Model
     ];
 
     /**
-     * Un rol puede pertenecer a muchos usuarios.
+     * Un rol puede pertenecer a muchos usuarios SQL.
      */
     public function usuarios(): HasMany
     {
-        return $this->hasMany(User::class, 'id_rol', 'id_rol');
+        return $this->hasMany(
+            UsuarioSql::class,
+            'id_rol',
+            'id_rol'
+        );
     }
 }
