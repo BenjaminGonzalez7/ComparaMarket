@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AdministradorMiddleware;
+use App\Http\Middleware\VerificarJwtSql;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -31,19 +32,24 @@ return Application::configure(basePath: dirname(__DIR__))
         | Alias de middlewares
         |--------------------------------------------------------------------------
         |
-        | Permite utilizar AdministradorMiddleware mediante
-        | el nombre "admin" dentro de las rutas.
+        | admin:
+        | Protege las rutas administrativas existentes.
+        |
+        | jwt.sql:
+        | Verifica tokens JWT y consulta al usuario en SQL.
         |
         */
         $middleware->alias([
             'admin' => AdministradorMiddleware::class,
+            'jwt.sql' => VerificarJwtSql::class,
         ]);
 
     })
     ->withExceptions(function (Exceptions $exceptions): void {
 
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+            fn (Request $request) =>
+                $request->is('api/*') || $request->expectsJson(),
         );
 
     })
