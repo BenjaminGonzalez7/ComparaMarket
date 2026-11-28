@@ -593,6 +593,12 @@
             </form>
 
 
+            @if (Route::has('password.request'))
+                <p class="au-alternative">
+                    <a href="{{ route('password.request') }}">{{ __('Forgot your password?') }}</a>
+                </p>
+            @endif
+
             {{-- ACCESO AL REGISTRO --}}
 
             <p class="au-alternative">

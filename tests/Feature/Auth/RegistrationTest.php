@@ -1,6 +1,9 @@
 <?php
 
-use App\Models\Rol;
+use App\Models\User;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Laravel\Fortify\Contracts\CreatesNewUsers;
 use Laravel\Fortify\Features;
 
 beforeEach(function () {
@@ -8,25 +11,33 @@ beforeEach(function () {
 });
 
 test('registration screen can be rendered', function () {
-    $response = $this->get(route('register'));
-
-    $response->assertOk();
+    $this->get(route('register'))->assertOk();
 });
 
-test('new users can register', function () {
-
-    Rol::create([
-        'nombre' => 'usuario',
+test('Fortify signs in the registered user and returns to the product', function () {
+    $password = Str::random(24);
+    $user = new User([
+        '_id' => 12,
+        'correo' => 'account@example.test',
+        'contrasena' => Hash::make($password),
     ]);
 
-    $response = $this->post(route('register.store'), [
-        'correo' => 'test@example.com',
-        'password' => 'password',
-        'password_confirmation' => 'password',
-    ]);
+    $this->mock(CreatesNewUsers::class)
+        ->shouldReceive('create')
+        ->once()
+        ->withArgs(fn (array $input) => $input['correo'] === $user->correo
+            && $input['password'] === $password
+            && $input['password_confirmation'] === $password)
+        ->andReturn($user);
 
-    $response->assertSessionHasNoErrors()
-        ->assertRedirect(route('dashboard', absolute: false));
+    $this->post(route('register.store'), [
+        'correo' => $user->correo,
+        'password' => $password,
+        'password_confirmation' => $password,
+        'return_product' => '42',
+    ])->assertSessionHasNoErrors()
+        ->assertRedirect(route('productos.show', ['id' => '42']))
+        ->assertSessionHas('abrir_registro_precio', true);
 
-    $this->assertAuthenticated();
+    $this->assertAuthenticatedAs($user);
 });

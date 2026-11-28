@@ -12,13 +12,14 @@
 
             <!-- Email Address -->
             <flux:input
-                name="email"
-                value="{{ request('email') }}"
+                name="correo"
+                value="{{ old('correo', request('correo', request('email'))) }}"
                 :label="__('Email')"
                 type="email"
                 required
                 autocomplete="email"
             />
+            <flux:error name="email" />
 
             <!-- Password -->
             <flux:input

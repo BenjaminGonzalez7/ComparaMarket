@@ -2,13 +2,15 @@
 
 namespace App\Models;
 
+use Illuminate\Auth\Passwords\CanResetPassword;
+use Illuminate\Contracts\Auth\CanResetPassword as CanResetPasswordContract;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Notifications\Notifiable;
 use MongoDB\Laravel\Eloquent\Model;
 
-class User extends Model implements \Illuminate\Contracts\Auth\Authenticatable
+class User extends Model implements \Illuminate\Contracts\Auth\Authenticatable, CanResetPasswordContract
 {
-    use HasFactory, Notifiable, \Illuminate\Auth\Authenticatable;
+    use CanResetPassword, HasFactory, Notifiable, \Illuminate\Auth\Authenticatable;
 
     protected $connection = 'mongodb';
 
@@ -31,6 +33,8 @@ class User extends Model implements \Illuminate\Contracts\Auth\Authenticatable
 
     protected $hidden = [
         'contrasena',
+        'password',
+        'remember_token',
     ];
 
     /*

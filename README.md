@@ -505,3 +505,15 @@ App\Models\Precio::count()
 Repositorio oficial:
 
 https://github.com/BenjaminGonzalez7/ComparaMarket
+
+## Pruebas aisladas en Windows
+
+Usa PHP CLI compatible con `composer.lock`, con las extensiones `mongodb` y `pdo_sqlite` cargadas, y un ejecutable `mongod.exe` de MongoDB Community. La combinación verificada fue PHP 8.5.13, MongoDB PHP 2.3.2 y MongoDB Community 8.0.16.
+
+```powershell
+.\tests\run-isolated.ps1 -Php 'C:\ruta\php.exe' -PhpIni 'C:\ruta\php.ini' -Mongod 'C:\ruta\mongod.exe'
+```
+
+Omite `-PhpIni` si el PHP indicado ya carga las extensiones. El lanzador crea una instancia temporal en loopback y una base única por ejecución. PHPUnit comprueba la URI, el nombre, el puerto y el directorio de datos del servidor antes de cargar las pruebas. Las pruebas usan SQLite en memoria y transporte de correo en memoria. El entorno de Laravel se carga desde `.env.testing`.
+
+Ejecuta la suite con el lanzador. Si falta la instancia temporal o su identidad no coincide, el arranque de PHPUnit falla. En caso de error, el lanzador indica dónde quedaron los archivos temporales de diagnóstico.

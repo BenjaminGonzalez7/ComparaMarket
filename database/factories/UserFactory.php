@@ -24,6 +24,7 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
+            '_id' => fake()->unique()->numberBetween(1, 2147483647),
             'correo' => fake()->unique()->safeEmail(),
 
             'contrasena' => static::$password ??=

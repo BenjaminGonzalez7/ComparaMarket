@@ -10,13 +10,15 @@
 
             <!-- Email Address -->
             <flux:input
-                name="email"
+                name="correo"
                 :label="__('Email address')"
                 type="email"
+                value="{{ old('correo') }}"
                 required
                 autofocus
                 placeholder="email@example.com"
             />
+            <flux:error name="email" />
 
             <flux:button variant="primary" type="submit" class="w-full" data-test="email-password-reset-link-button">
                 {{ __('Email password reset link') }}

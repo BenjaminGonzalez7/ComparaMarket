@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -106,6 +107,13 @@ $this->app->singleton(
     {
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::createUsersUsing(CreateNewUser::class);
+
+        ResetPassword::createUrlUsing(static function (User $user, #[\SensitiveParameter] string $token): string {
+            return rtrim(config('app.url'), '/').route('password.reset', [
+                'token' => $token,
+                'correo' => $user->getEmailForPasswordReset(),
+            ], absolute: false);
+        });
     }
 
     /**
@@ -121,26 +129,34 @@ $this->app->singleton(
         Fortify::requestPasswordResetLinkView(fn () => view('pages::auth.forgot-password'));
     }
 
-    /**
-     * Configure authentication using the columns
-     * of the usuario table.
-     */
     private function configureAuthentication(): void
     {
-        Fortify::authenticateUsing(function (Request $request) {
-            $user = User::where('correo', $request->correo)->first();
+        Fortify::authenticateUsing(function (Request $request): ?User {
+            $user = User::where('correo', $request->input('correo'))->first();
 
-            if (
-                $user &&
-                Hash::check($request->password, $user->contrasena)
-            ) {
-                return $user;
-            }
-
-            return null;
+            return $user && $this->passwordMatches($user, $request->input('password')) ? $user : null;
         });
+
+        Fortify::confirmPasswordsUsing(
+            fn (User $user, #[\SensitiveParameter] ?string $password): bool =>
+                $password !== null && $this->passwordMatches($user, $password)
+        );
     }
 
+    private function passwordMatches(User $user, #[\SensitiveParameter] string $password): bool
+    {
+        $hash = $user->contrasena;
+
+        if (! is_string($hash) || password_get_info($hash)['algo'] === null) {
+            return false;
+        }
+
+        try {
+            return Hash::check($password, $hash);
+        } catch (\RuntimeException) {
+            return false;
+        }
+    }
     /**
      * Configure rate limiting.
      */
