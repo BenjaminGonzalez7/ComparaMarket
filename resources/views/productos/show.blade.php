@@ -1669,7 +1669,7 @@
                                     for="valor"
                                     class="pd-form-label"
                                 >
-                                    Precio del producto
+                                    Precio del producto (CLP)
                                 </label>
 
                                 <div class="pd-money-field">
@@ -1683,6 +1683,7 @@
                                         id="valor"
                                         name="valor"
                                         min="1"
+                                        max="{{ config('precios.maximo_clp') }}"
                                         step="1"
                                         value="{{ old('valor') }}"
                                         placeholder="Ej: 1290"

@@ -44,8 +44,38 @@ try {
 }
 
 if ($serverStorage !== $storage || ($options->parsed->net->bindIp ?? null) !== '127.0.0.1'
-    || (int) ($options->parsed->net->port ?? 0) !== (int) $port) {
+    || (int) ($options->parsed->net->port ?? 0) !== (int) $port
+    || ($options->parsed->replication->replSet ?? $options->parsed->replication->replSetName ?? null) !== 'cm-test-'.$nonce) {
     throw new RuntimeException('MongoDB no pertenece a la instancia temporal de esta ejecución.');
+}
+
+$setName = 'cm-test-'.$nonce;
+$hello = new MongoDB\Driver\Command(['hello' => 1]);
+
+try {
+    $manager->executeCommand('admin', new MongoDB\Driver\Command([
+        'replSetInitiate' => [
+            '_id' => $setName,
+            'members' => [['_id' => 0, 'host' => "127.0.0.1:{$port}"]],
+        ],
+    ]));
+} catch (MongoDB\Driver\Exception\CommandException $e) {
+    if ($e->getCode() !== 23) {
+        throw $e;
+    }
+}
+
+for ($attempt = 0; $attempt < 80; $attempt++) {
+    $status = $manager->executeCommand('admin', $hello)->toArray()[0];
+    if (($status->setName ?? null) === $setName && ($status->isWritablePrimary ?? false)) {
+        break;
+    }
+
+    usleep(250_000);
+}
+
+if ($attempt === 80) {
+    throw new RuntimeException('El replica set temporal no eligió un nodo primario.');
 }
 
 if (! is_file(dirname(__DIR__).'/.env.testing')) {

@@ -1442,7 +1442,6 @@
                                 <th scope="col">Comuna</th>
                                 <th scope="col">Precio</th>
                                 <th scope="col">Fecha y hora</th>
-                                <th scope="col">Registrado por</th>
                             </tr>
 
                         </thead>
@@ -1535,11 +1534,6 @@
 
                                     </td>
 
-                                    {{-- USUARIO --}}
-
-                                    <td>
-                                        {{ $precio->usuario->correo ?? 'Sin usuario' }}
-                                    </td>
 
                                 </tr>
 

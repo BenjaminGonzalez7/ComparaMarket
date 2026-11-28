@@ -75,7 +75,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post(
         '/productos/{id}/precios',
         [PrecioController::class, 'store']
-    )->name('productos.precios.store');
+    )->middleware('throttle:registro-precios')->name('productos.precios.store');
 
 });
 

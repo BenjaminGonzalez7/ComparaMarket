@@ -1,4 +1,4 @@
-﻿param(
+param(
     [Parameter(Mandatory)] [string] $Php,
     [Parameter(Mandatory)] [string] $Mongod,
     [string] $PhpIni
@@ -46,7 +46,8 @@ try {
     }
 
     $server = Start-Process -FilePath $mongoPath -ArgumentList @(
-        '--bind_ip', '127.0.0.1', '--port', $port, '--dbpath', ('"' + $data + '"'), '--logpath', ('"' + $log + '"')
+        '--bind_ip', '127.0.0.1', '--port', $port, '--replSet', "cm-test-$nonce",
+        '--setParameter', 'enableTestCommands=1', '--dbpath', ('"' + $data + '"'), '--logpath', ('"' + $log + '"')
     ) -PassThru -WindowStyle Hidden
 
     for ($attempt = 0; $attempt -lt 80; $attempt++) {

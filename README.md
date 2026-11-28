@@ -514,6 +514,8 @@ Usa PHP CLI compatible con `composer.lock`, con las extensiones `mongodb` y `pdo
 .\tests\run-isolated.ps1 -Php 'C:\ruta\php.exe' -PhpIni 'C:\ruta\php.ini' -Mongod 'C:\ruta\mongod.exe'
 ```
 
-Omite `-PhpIni` si el PHP indicado ya carga las extensiones. El lanzador crea una instancia temporal en loopback y una base única por ejecución. PHPUnit comprueba la URI, el nombre, el puerto y el directorio de datos del servidor antes de cargar las pruebas. Las pruebas usan SQLite en memoria y transporte de correo en memoria. El entorno de Laravel se carga desde `.env.testing`.
+Omite `-PhpIni` si el PHP indicado ya carga las extensiones. El lanzador crea un replica set temporal de un nodo en loopback y una base única por ejecución. PHPUnit comprueba la URI, el nombre, el puerto y el directorio de datos antes de iniciar el replica set. La suite empieza cuando el nodo es primario. Las pruebas usan SQLite en memoria y transporte de correo en memoria. El entorno de Laravel se carga desde `.env.testing`.
 
 Ejecuta la suite con el lanzador. Si falta la instancia temporal o su identidad no coincide, el arranque de PHPUnit falla. En caso de error, el lanzador indica dónde quedaron los archivos temporales de diagnóstico.
+
+El registro de precios requiere una topología MongoDB con transacciones. Una instancia independiente sin replica set no puede guardar precios. La suite activa puntos de fallo únicamente en su servidor temporal para verificar reversión y reintentos de confirmación.

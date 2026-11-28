@@ -7,7 +7,13 @@ use App\Models\Producto;
 use App\Models\Sucursal;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use MongoDB\BSON\UTCDateTime;
 use MongoDB\BSON\ObjectId;
+use MongoDB\Driver\Exception\RuntimeException as MongoException;
+use MongoDB\Driver\ReadConcern;
+use MongoDB\Driver\ReadPreference;
+use MongoDB\Driver\WriteConcern;
 use MongoDB\Operation\FindOneAndUpdate;
 
 class PrecioController extends Controller
@@ -74,10 +80,19 @@ class PrecioController extends Controller
             ],
 
             'valor' => [
+                'bail',
                 'required',
-                'numeric',
-                'gt:0',
+                'regex:/\A[0-9]+\z/',
+                'integer',
+                'min:1',
+                'max:'.config('precios.maximo_clp'),
             ],
+        ], [
+            'valor.required' => 'Ingresa el precio en pesos chilenos.',
+            'valor.regex' => 'Ingresa el precio en pesos enteros, sin decimales.',
+            'valor.integer' => 'Ingresa un importe entero válido.',
+            'valor.min' => 'El precio debe ser de al menos $1 CLP.',
+            'valor.max' => 'El precio no puede superar el máximo configurado de :max CLP.',
         ]);
 
         /*
@@ -148,131 +163,101 @@ class PrecioController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $mongo = DB::connection('mongodb')->getDatabase();
+        $conexion = DB::connection('mongodb');
+        $mongo = $conexion->getDatabase();
+        $precios = $mongo->selectCollection('precios');
+        $contadores = $mongo->selectCollection('contadores');
+        $importe = (int) $datos['valor'];
+        $sucursalId = (int) $sucursal->getKey();
+        $minutos = max(1, config('precios.duplicados_minutos'));
 
-        $coleccionPrecios = $mongo->selectCollection('precios');
+        // El alta inicial es idempotente y no reserva ningún reporte ni consume un ID.
+        try {
+            $claveContador = ['_id' => 'precios'];
+            if ($contadores->findOne($claveContador, ['readPreference' => new ReadPreference(ReadPreference::PRIMARY)]) === null) {
+                $contadores->updateOne(
+                    $claveContador,
+                    ['$setOnInsert' => ['secuencia' => 0]],
+                    ['upsert' => true, 'writeConcern' => new WriteConcern(WriteConcern::MAJORITY)],
+                );
+            }
 
-        $coleccionContadores = $mongo->selectCollection('contadores');
+            $conexion->transaction(function () use ($conexion, $precios, $contadores, $productoId, $sucursalId, $usuarioId, $importe, $minutos, $sucursal) {
+                $opciones = ['session' => $conexion->getSession()];
+                $ultimo = $precios->findOne(
+                    ['_id' => ['$type' => ['int', 'long']]],
+                    $opciones + ['sort' => ['_id' => -1], 'projection' => ['_id' => 1]],
+                );
 
-        /*
-        |--------------------------------------------------------------------------
-        | 7. OBTENER EL MAYOR ID NUMERICO EXISTENTE
-        |--------------------------------------------------------------------------
-        */
+                // Este documento común serializa las transacciones. Una instantánea
+                // anterior a una escritura concurrente provoca un conflicto y se reintenta.
+                $contador = $contadores->findOneAndUpdate(
+                    ['_id' => 'precios'],
+                    [['$set' => ['secuencia' => ['$add' => [
+                        ['$max' => ['$secuencia', (int) ($ultimo['_id'] ?? 0)]],
+                        1,
+                    ]]]]],
+                    $opciones + ['returnDocument' => FindOneAndUpdate::RETURN_DOCUMENT_AFTER],
+                );
 
-        $ultimoPrecioNumerico = $coleccionPrecios->findOne(
-            [
-                '_id' => [
-                    '$type' => ['int', 'long'],
-                ],
-            ],
-            [
-                'sort' => [
-                    '_id' => -1,
-                ],
-                'projection' => [
-                    '_id' => 1,
-                ],
-            ]
-        );
+                $fecha = now('UTC');
+                $desde = new UTCDateTime($fecha->subMinutes($minutos));
+                $coincidencia = $precios->findOne([
+                    'producto_id' => $productoId,
+                    'usuario_id' => $usuarioId,
+                    'valor' => $importe,
+                    '$and' => [
+                        ['$or' => [['sucursal._id' => $sucursalId], ['sucursal.id' => $sucursalId]]],
+                        ['$or' => [
+                            ['fecha_hora' => ['$gt' => $desde]],
+                            ['fecha_hora' => ['$type' => 'string'], '$expr' => ['$gt' => [
+                                ['$convert' => ['input' => '$fecha_hora', 'to' => 'date', 'onError' => null]],
+                                $desde,
+                            ]]],
+                        ]],
+                    ],
+                ], $opciones + ['projection' => ['_id' => 1]]);
 
-        $ultimoId = $ultimoPrecioNumerico !== null
-            ? (int) $ultimoPrecioNumerico['_id']
-            : 0;
+                if ($coincidencia !== null) {
+                    throw ValidationException::withMessages([
+                        'valor' => "Ya registraste este importe para este producto y sucursal en los últimos $minutos minutos.",
+                    ]);
+                }
 
-        $ultimoId = max(0, $ultimoId);
+                if (! isset($contador['secuencia'])) {
+                    throw new \RuntimeException('No se pudo generar el identificador del precio.');
+                }
 
-        /*
-        |--------------------------------------------------------------------------
-        | 8. SINCRONIZAR CONTADOR
-        |--------------------------------------------------------------------------
-        |
-        | Se conserva la secuencia mas alta.
-        | El contador no retrocede.
-        |
-        */
+                Precio::create([
+                    '_id' => (int) $contador['secuencia'],
+                    'producto_id' => $productoId,
+                    'sucursal' => [
+                        '_id' => $sucursalId,
+                        'nombre' => $sucursal->nombre,
+                        'comuna' => $sucursal->comuna,
+                    ],
+                    'usuario_id' => $usuarioId,
+                    'valor' => $importe,
+                    'fecha_hora' => $fecha,
+                ]);
+            }, attempts: 5, options: [
+                'readConcern' => new ReadConcern(ReadConcern::SNAPSHOT),
+                'readPreference' => new ReadPreference(ReadPreference::PRIMARY),
+                'writeConcern' => new WriteConcern(WriteConcern::MAJORITY),
+            ]);
+        } catch (MongoException $e) {
+            report($e);
 
-        $coleccionContadores->updateOne(
-            [
-                '_id' => 'precios',
-            ],
-            [
-                '$max' => [
-                    'secuencia' => $ultimoId,
-                ],
-            ],
-            [
-                'upsert' => true,
-            ]
-        );
+            $mensaje = $e->hasErrorLabel('UnknownTransactionCommitResult')
+                ? 'No pudimos confirmar el resultado. Revisa el historial antes de volver a enviar el precio.'
+                : 'No se pudo registrar el precio en este momento. Intenta nuevamente.';
 
-        /*
-        |--------------------------------------------------------------------------
-        | 9. GENERAR SIGUIENTE IDENTIFICADOR
-        |--------------------------------------------------------------------------
-        */
+            if ($request->expectsJson()) {
+                abort(503, $mensaje);
+            }
 
-        $contador = $coleccionContadores->findOneAndUpdate(
-            [
-                '_id' => 'precios',
-            ],
-            [
-                '$inc' => [
-                    'secuencia' => 1,
-                ],
-            ],
-            [
-                'returnDocument' =>
-                    FindOneAndUpdate::RETURN_DOCUMENT_AFTER,
-            ]
-        );
-
-        if (
-            $contador === null ||
-            !isset($contador['secuencia'])
-        ) {
-
-            throw new \RuntimeException(
-                'No fue posible generar el identificador del precio.'
-            );
-
+            return back()->withInput()->withErrors(['valor' => $mensaje]);
         }
-
-        $nuevoPrecioId = (int) $contador['secuencia'];
-
-        /*
-        |--------------------------------------------------------------------------
-        | 10. GUARDAR EL PRECIO
-        |--------------------------------------------------------------------------
-        |
-        | Cada registro se almacena de manera independiente,
-        | conservando los precios anteriores como historial.
-        |
-        */
-
-        Precio::create([
-            '_id' => $nuevoPrecioId,
-
-            'producto_id' => $productoId,
-
-            'sucursal' => [
-                '_id' => (int) $sucursal->getKey(),
-                'nombre' => $sucursal->nombre,
-                'comuna' => $sucursal->comuna,
-            ],
-
-            'usuario_id' => $usuarioId,
-
-            'valor' => $datos['valor'],
-
-            'fecha_hora' => now('UTC'),
-        ]);
-
-        /*
-        |--------------------------------------------------------------------------
-        | 11. REGRESAR AL PRODUCTO
-        |--------------------------------------------------------------------------
-        */
 
         return redirect()
             ->route('productos.show', [
