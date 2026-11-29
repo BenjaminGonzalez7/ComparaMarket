@@ -19,6 +19,10 @@ return [
 
     'default' => env('DB_CONNECTION', 'sqlite'),
 
+    'sql_auth_connection' => env('SQL_AUTH_CONNECTION', env('DB_CONNECTION', 'sqlite') === 'mongodb'
+        ? 'pgsql_auth'
+        : env('DB_CONNECTION', 'sqlite')),
+
     /*
     |--------------------------------------------------------------------------
     | Database Connections
@@ -102,6 +106,15 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+        ],
+
+        'pgsql_auth' => [
+            'driver' => 'pgsql',
+            'url' => env('SQL_AUTH_DATABASE_URL'),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'search_path' => 'public',
+            'sslmode' => 'require',
         ],
 
         'sqlsrv' => [

@@ -29,6 +29,11 @@ class Rol extends Model
         'nombre',
     ];
 
+    public function getConnectionName(): ?string
+    {
+        return parent::getConnectionName() ?? config('database.sql_auth_connection');
+    }
+
     /**
      * Un rol puede pertenecer a muchos usuarios SQL.
      */

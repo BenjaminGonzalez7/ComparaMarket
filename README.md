@@ -364,6 +364,25 @@ hace referencia al MongoDB del computador donde se ejecuta la aplicación.
 
 ---
 
+## PostgreSQL para la API SQL en Render
+
+En **Environment** del servicio web, conserva `DB_CONNECTION=mongodb` y las variables existentes de Atlas. Agrega `SQL_AUTH_CONNECTION=pgsql_auth` y guarda en `SQL_AUTH_DATABASE_URL` la **Internal Database URL** de `comparamarket-sql`, disponible en **Connect** de la base. El servicio web y PostgreSQL deben estar en la misma región y cuenta de Render. Guarda la URL como secreto y conserva `APP_DEBUG=false`. La conexión SQL usa TLS por defecto.
+
+Configura `JWT_SECRET` con un secreto independiente de `APP_KEY`, generado con 32 bytes criptográficamente aleatorios y codificado en 64 caracteres hexadecimales. Puedes usar los valores predeterminados `JWT_ISSUER=comparamarket` y `JWT_AUDIENCE=comparamarket-api`. Si ya existe un `JWT_SECRET` válido, consérvalo. Mantén las variables actuales de Cloudinary.
+
+### Crear las tablas SQL con autorización
+
+1. Comprueba el nombre real de la base en Render. Desde una shell autorizada del servicio, comprueba el destino y el driver mediante `php artisan db:show --database=pgsql_auth`. Si el servicio web es gratuito, ejecuta el procedimiento desde una máquina de confianza con PHP y `pdo_pgsql`. Usa temporalmente la **External Database URL** desde una IP autorizada en Render. Define `DB_CONNECTION=mongodb` y `SQL_AUTH_CONNECTION=pgsql_auth` en esa sesión, inyecta la URL en `SQL_AUTH_DATABASE_URL` mediante un gestor de secretos o una entrada oculta, y deja `MONGODB_URI` apuntando a `mongodb://127.0.0.1:1`. La aplicación desplegada sigue usando la URL interna.
+2. Solo cuando el destino confirmado sea la base PostgreSQL nueva, ejecuta la migración del esquema de autenticación:
+
+   ```sh
+   php artisan migrate --database=pgsql_auth --path=database/migrations/2026_09_27_224336_create_comparamarket_tables.php --force
+   php artisan migrate:status --database=pgsql_auth --path=database/migrations/2026_09_27_224336_create_comparamarket_tables.php
+   ```
+
+   Esto crea `rol`, `usuario` y el registro de migraciones en PostgreSQL. El Dockerfile no ejecuta migraciones al iniciar. Usa siempre la conexión y la ruta explícitas para este procedimiento.
+3. Cuando se autorice crear una cuenta SQL de demostración, crea el rol `usuario` si falta y asígnalo a la cuenta. Introduce una contraseña generada mediante entrada oculta y guarda únicamente su hash mediante `Hash::make()`. Desde un cliente HTTPS fuera del navegador, envía `correo` y `contrasena` a `POST /api/auth/sql/login`, retén el JWT en memoria y úsalo en el encabezado `Authorization: Bearer …` de `GET /api/auth/sql/me`. Comprueba `200` con la sesión SQL válida y `401` sin JWT o con un JWT inválido. Para la grabación, muestra solo los estados HTTP y la respuesta de `/me` sin datos de identificación. Al terminar borra los secretos del entorno local y retira el acceso externo añadido para la operación.
+
 ## Autenticación y roles
 
 Laravel Fortify gestiona la autenticación.

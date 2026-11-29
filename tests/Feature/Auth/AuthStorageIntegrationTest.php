@@ -5,6 +5,7 @@ use App\Models\User;
 use App\Models\UsuarioSql;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -34,9 +35,16 @@ test('MongoDB web registration and password reset are independent of SQL bearer 
     $this->assertGuest();
 
     $resetMigration = require database_path('migrations/0001_01_01_000000_create_users_table.php');
-    $sqlMigration = require database_path('migrations/2026_09_27_224336_create_comparamarket_tables.php');
     $resetMigration->up();
-    $sqlMigration->up();
+
+    DB::setDefaultConnection('mongodb');
+    $this->artisan('migrate', [
+        '--database' => 'sqlite',
+        '--path' => 'database/migrations/2026_09_27_224336_create_comparamarket_tables.php',
+    ])->assertSuccessful();
+    expect(DB::getDefaultConnection())->toBe('mongodb')
+        ->and((new Rol)->getConnectionName())->toBe('sqlite')
+        ->and((new UsuarioSql)->getConnectionName())->toBe('sqlite');
 
     $role = Rol::create(['nombre' => 'usuario']);
     $sql = UsuarioSql::create([

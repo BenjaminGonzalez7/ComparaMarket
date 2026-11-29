@@ -23,6 +23,11 @@ class UsuarioSql extends Authenticatable
         'contrasena',
     ];
 
+    public function getConnectionName(): ?string
+    {
+        return parent::getConnectionName() ?? config('database.sql_auth_connection');
+    }
+
     public function getAuthPasswordName(): string
     {
         return 'contrasena';

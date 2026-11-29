@@ -7,9 +7,9 @@ FROM php:8.4-apache-bookworm AS php-deps
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates git unzip zip \
     autoconf g++ make pkg-config \
-    libicu-dev libonig-dev libzip-dev libssl-dev \
+    libicu-dev libonig-dev libpq-dev libzip-dev libssl-dev \
     libsasl2-dev libsnappy-dev libzstd-dev zlib1g-dev \
-    && docker-php-ext-install -j2 bcmath intl mbstring opcache pdo_mysql zip \
+    && docker-php-ext-install -j2 bcmath intl mbstring opcache pdo_mysql pdo_pgsql zip \
     && rm -rf /var/lib/apt/lists/*
 
 # MongoDB para el driver PHP de Laravel.
