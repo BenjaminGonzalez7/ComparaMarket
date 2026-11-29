@@ -526,13 +526,20 @@ Los listados web ordenan por nombre e ID. El historial ordena por fecha, precisi
 
 El historial calcula los totales y extremos sobre todo el período filtrado. El gráfico muestra hasta los 120 reportes más recientes.
 
-## Fotografías de productos con Cloudflare R2
+## Fotografías de productos con Cloudinary
 
-1. Crea un bucket dedicado a fotografías públicas. Genera credenciales S3 con permisos de objetos limitados a ese bucket. Copia el endpoint S3 indicado por Cloudflare.
-2. Configura una URL pública HTTPS para el bucket y úsala como `R2_URL`. Para producción, usa un dominio personalizado. La URL `r2.dev` solo se recomienda para una demostración de desarrollo. El endpoint S3 autenticado se configura por separado en `R2_ENDPOINT`.
-3. En **Environment** del servicio de Render, configura `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_ENDPOINT`, `R2_REGION=auto` y `R2_URL`. Mantén las credenciales fuera de Git. Conserva `FILESYSTEM_DISK=local` y las conexiones existentes a SQL y MongoDB.
-4. Reconstruye el despliegue con el nuevo `composer.lock`. Verifica que PHP admita archivos de 2 MiB y que `post_max_size` permita el archivo más los demás campos del formulario.
+En el entorno de Cloudinary Free, consulta el **Cloud Name**, la **API Key** y la **API Secret**. Copia esos valores en el archivo local `.env` o como tres variables separadas en **Environment** del servicio de Render.
 
-El panel permite adjuntar JPEG, PNG o WebP de hasta 2 MiB. MongoDB guarda la clave del objeto en `imagen_clave`. Las ediciones sin archivo conservan la foto. Los reemplazos suben un objeto nuevo y conservan el anterior. Desactivar un producto oculta su ficha, pero una URL pública ya conocida puede seguir sirviendo el objeto. La limpieza de fotos sin referencias queda para una revisión explícita.
+```dotenv
+CLOUDINARY_CLOUD_NAME=tu_cloud_name
+CLOUDINARY_API_KEY=tu_api_key
+CLOUDINARY_API_SECRET=tu_api_secret
+```
 
-Para el video, sube una foto a un producto de demostración desde el panel en Render. Muestra la foto en el catálogo y la ficha, y comprueba en R2 que la misma clave `productos/…` existe en el bucket. Mantén fuera de la grabación las pantallas de credenciales. Las pruebas locales usan almacenamiento simulado y el replica set temporal del repositorio.
+El Cloud Name es el nombre del entorno que aparece en la URL de entrega. No pegues la URL de configuración completa ni subas credenciales al repositorio. Render reconstruye el servicio con el nuevo `composer.lock`. Conserva el disco predeterminado y las conexiones SQL y MongoDB existentes. Si en local se había cacheado la configuración, ejecuta `php artisan config:clear` después de actualizar el `.env`.
+
+En el panel, adjunta un JPEG, PNG o WebP de hasta 2 MiB. El servidor firma la subida y MongoDB guarda únicamente la referencia versionada en `imagen_clave`. Editar sin archivo conserva la foto. Reemplazarla sube un recurso nuevo y conserva el anterior. Las fotografías del catálogo son públicas. Una URL conocida puede seguir funcionando después de desactivar el producto.
+
+Si existen productos con fotos antiguas en R2, conserva `R2_URL` con su URL pública HTTPS en el entorno donde se muestran. El respaldo solo sirve para lectura. El panel escribe las nuevas fotos en Cloudinary. Sin una URL pública válida, el producto muestra el icono. La aplicación no migra ni borra objetos de R2.
+
+Para el video, sube una foto a un producto de demostración desde el panel en Render. Muestra el mismo recurso en la biblioteca de Cloudinary y la foto en el catálogo o en la ficha. Mantén fuera de la grabación las pantallas de credenciales. Las pruebas usan un cliente simulado y el replica set temporal del repositorio.

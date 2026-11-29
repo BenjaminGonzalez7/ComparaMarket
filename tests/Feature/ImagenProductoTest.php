@@ -1,17 +1,15 @@
 <?php
 
-use App\Models\Producto;
 use App\Models\User;
 use App\Services\ImagenProducto;
-use GuzzleHttp\Promise\Create;
+use Cloudinary\Api\ApiResponse;
+use Cloudinary\Api\Upload\UploadApi;
 use GuzzleHttp\Psr7\Response;
-use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use League\Flysystem\UnableToWriteFile;
 use MongoDB\BSON\ObjectId;
+use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestInterface;
 
 function fotoDePrueba(string $extension = 'png', ?string $nombre = null): UploadedFile
@@ -26,13 +24,13 @@ function fotoDePrueba(string $extension = 'png', ?string $nombre = null): Upload
 }
 
 beforeEach(function () {
-    $this->r2 = Storage::fake('r2');
+    $this->cliente = Mockery::mock(UploadApi::class);
+    $this->app->instance(UploadApi::class, $this->cliente);
     config([
-        'filesystems.disks.r2.key' => 'clave-simulada',
-        'filesystems.disks.r2.secret' => 'secreto-simulado',
-        'filesystems.disks.r2.bucket' => 'fotos-prueba',
-        'filesystems.disks.r2.endpoint' => 'https://simulado.r2.cloudflarestorage.com',
-        'filesystems.disks.r2.url' => 'https://fotos.example.test',
+        'services.cloudinary.cloud_name' => 'nube-simulada',
+        'services.cloudinary.api_key' => 'clave-simulada',
+        'services.cloudinary.api_secret' => 'secreto-simulado',
+        'services.imagenes_r2.url' => 'https://fotos.example.test',
     ]);
 
     $this->productos = DB::connection('mongodb')->getCollection('productos');
@@ -54,20 +52,32 @@ beforeEach(function () {
     $this->edicion = route('admin.productos.update', (string) $this->idProducto);
 });
 
-test('el administrador crea un producto con una foto y el catálogo sirve la URL pública', function (string $formato, string $extension) {
+test('el administrador crea el producto y sus vistas sirven la URL HTTPS de Cloudinary', function (string $formato, string $extension) {
     $this->actingAs(User::factory()->make(['rol' => ['nombre' => 'administrador']]));
     $datos = array_replace($this->datos, ['codigo_barra' => 'NUEVA-'.Str::uuid()]);
     $archivo = fotoDePrueba($formato);
+    $this->cliente->shouldReceive('upload')->once()->andReturnUsing(function (string $path, array $opciones) use ($archivo, $extension) {
+        expect(file_get_contents($path))->toBe(file_get_contents($archivo->getPathname()))
+            ->and($opciones['public_id'])->toMatch('~^productos/[a-f0-9-]{36}$~')
+            ->and($opciones['resource_type'])->toBe('image')
+            ->and($opciones['type'])->toBe('upload')
+            ->and($opciones['overwrite'])->toBeFalse();
+
+        return new ApiResponse([
+            'public_id' => $opciones['public_id'], 'resource_type' => 'image',
+            'type' => 'upload', 'format' => $extension, 'version' => 1234567890,
+            'secure_url' => 'https://url-ignorada.example.test/',
+        ], []);
+    });
+
     $this->get(route('admin.productos.create'))->assertOk()->assertSee('multipart/form-data', false);
     $this->post($this->alta, $datos + ['imagen' => $archivo])
         ->assertSessionHasNoErrors()->assertRedirect(route('admin.productos.index'));
 
     $producto = $this->productos->findOne(['codigo_barra' => $datos['codigo_barra']]);
     $clave = $producto['imagen_clave'];
-    expect($clave)->toMatch('/^productos\/[a-f0-9-]{36}\.'.preg_quote($extension, '/').'$/');
-    $this->r2->assertExists($clave);
-    expect($this->r2->get($clave))->toBe(file_get_contents($archivo->getPathname()));
-    $url = 'https://fotos.example.test/'.$clave;
+    expect($clave)->toMatch('~^cloudinary:v1234567890/productos/[a-f0-9-]{36}\.'.preg_quote($extension, '~').'$~');
+    $url = 'https://res.cloudinary.com/nube-simulada/image/upload/'.substr($clave, strlen('cloudinary:'));
 
     $this->get(route('productos.index', ['buscar' => $datos['nombre']]))
         ->assertOk()->assertSee($url, false)->assertSee('loading="lazy"', false);
@@ -75,10 +85,11 @@ test('el administrador crea un producto con una foto y el catálogo sirve la URL
         ->assertOk()->assertSee($url, false);
     $this->get(route('productos.show', $producto['_id']))
         ->assertOk()->assertSee($url, false)->assertSee('loading="eager"', false)
-        ->assertDontSee('simulado.r2.cloudflarestorage.com');
+        ->assertDontSee('url-ignorada.example.test')->assertDontSee('secreto-simulado');
 })->with([['png', 'png'], ['jpeg', 'jpg'], ['webp', 'webp']]);
 
-test('los invitados y usuarios normales no pueden subir archivos', function () {
+test('los invitados y usuarios normales no pueden usar el cliente Cloudinary', function () {
+    $this->cliente->shouldNotReceive('upload');
     $datos = array_replace($this->datos, ['codigo_barra' => 'DENEGADA-'.Str::uuid()]);
     $this->post($this->alta, $datos + ['imagen' => fotoDePrueba()])->assertRedirect(route('login'));
     $this->put($this->edicion, $this->datos + ['imagen' => fotoDePrueba()])->assertRedirect(route('login'));
@@ -86,12 +97,12 @@ test('los invitados y usuarios normales no pueden subir archivos', function () {
     $this->post($this->alta, $datos + ['imagen' => fotoDePrueba()])->assertForbidden();
     $this->put($this->edicion, $this->datos + ['imagen' => fotoDePrueba()])->assertForbidden();
 
-    expect($this->r2->allFiles())->toBe([])
-        ->and($this->productos->countDocuments(['codigo_barra' => $datos['codigo_barra']]))->toBe(0)
+    expect($this->productos->countDocuments(['codigo_barra' => $datos['codigo_barra']]))->toBe(0)
         ->and(isset($this->productos->findOne(['_id' => $this->idProducto])['imagen_clave']))->toBeFalse();
 });
 
 test('el formulario rechaza archivos falsos, extensiones incompatibles, SVG y exceso de tamaño', function () {
+    $this->cliente->shouldNotReceive('upload');
     $this->actingAs(User::factory()->make(['rol' => ['nombre' => 'administrador']]));
     $png = fotoDePrueba();
     $invalidos = [
@@ -106,15 +117,18 @@ test('el formulario rechaza archivos falsos, extensiones incompatibles, SVG y ex
             ->assertRedirect()->assertSessionHasErrors('imagen');
     }
 
-    expect($this->r2->allFiles())->toBe([])
-        ->and(isset($this->productos->findOne(['_id' => $this->idProducto])['imagen_clave']))->toBeFalse();
+    expect(isset($this->productos->findOne(['_id' => $this->idProducto])['imagen_clave']))->toBeFalse();
 });
 
-test('editar sin archivo conserva la clave y reemplazar conserva el objeto anterior', function () {
+test('editar sin archivo conserva la clave y reemplazar no elimina la foto anterior', function () {
     $this->actingAs(User::factory()->make(['rol' => ['nombre' => 'administrador']]));
     $anterior = 'productos/'.Str::uuid().'.png';
-    $this->r2->put($anterior, 'imagen anterior');
     $this->productos->updateOne(['_id' => $this->idProducto], ['$set' => ['imagen_clave' => $anterior]]);
+    $this->cliente->shouldReceive('upload')->once()->andReturnUsing(fn ($path, $opciones) => new ApiResponse([
+        'public_id' => $opciones['public_id'], 'resource_type' => 'image', 'type' => 'upload',
+        'version' => 1234567890, 'format' => 'webp',
+    ], []));
+    $this->cliente->shouldNotReceive('destroy');
 
     $this->get(route('admin.productos.edit', (string) $this->idProducto))->assertOk()->assertSee('multipart/form-data', false);
     $this->put($this->edicion, $this->datos + ['imagen_clave' => 'ignorada'])->assertSessionHasNoErrors();
@@ -122,19 +136,15 @@ test('editar sin archivo conserva la clave y reemplazar conserva el objeto anter
 
     $this->put($this->edicion, $this->datos + ['imagen' => fotoDePrueba('webp')])->assertSessionHasNoErrors();
     $nueva = $this->productos->findOne(['_id' => $this->idProducto])['imagen_clave'];
-    expect($nueva)->not->toBe($anterior);
-    $this->r2->assertExists([$anterior, $nueva]);
+    expect($nueva)->toStartWith('cloudinary:v1234567890/productos/')->toEndWith('.webp');
 });
 
-test('un error de almacenamiento conserva la referencia y no crea un producto incompleto', function () {
+test('una subida fallida o inesperada mantiene la referencia y el alta no guarda el producto', function () {
     $this->actingAs(User::factory()->make(['rol' => ['nombre' => 'administrador']]));
-    $anterior = 'productos/'.Str::uuid().'.png';
-    $this->r2->put($anterior, 'imagen anterior');
+    $anterior = 'cloudinary:v1234567890/productos/'.Str::uuid().'.png';
     $this->productos->updateOne(['_id' => $this->idProducto], ['$set' => ['imagen_clave' => $anterior]]);
-    $disco = Mockery::mock(FilesystemAdapter::class);
-    $disco->shouldReceive('putFileAs')->once()->andThrow(UnableToWriteFile::atLocation('simulada', 'Error simulado'));
-    $disco->shouldReceive('putFileAs')->once()->andReturn(false);
-    Storage::set('r2', $disco);
+    $this->cliente->shouldReceive('upload')->once()->andThrow(new RuntimeException('Error simulado'));
+    $this->cliente->shouldReceive('upload')->once()->andReturn(new ApiResponse(['public_id' => 'inesperado'], []));
 
     $this->put($this->edicion, $this->datos + ['imagen' => fotoDePrueba()])
         ->assertSessionHasErrors(['imagen' => 'No se pudo guardar la imagen. Intenta nuevamente.']);
@@ -143,35 +153,50 @@ test('un error de almacenamiento conserva la referencia y no crea un producto in
 
     expect($this->productos->findOne(['_id' => $this->idProducto])['imagen_clave'])->toBe($anterior)
         ->and($this->productos->countDocuments(['codigo_barra' => $datos['codigo_barra']]))->toBe(0);
-    $this->r2->assertExists($anterior);
 });
 
-test('los productos históricos conservan el icono y la URL nunca cae al endpoint S3', function () {
-    $this->get(route('productos.show', (string) $this->idProducto))
-        ->assertOk()->assertSee('class="pd-product-icon"', false)
-        ->assertSee('M6 8h12l1 12H5L6 8Z', false)->assertDontSee('https://fotos.example.test', false);
+test('los productos históricos conservan el icono o la foto de R2 cuando hay URL pública', function () {
+    $this->cliente->shouldNotReceive('upload');
+    $ruta = route('productos.show', (string) $this->idProducto);
+    $this->get($ruta)->assertOk()->assertSee('class="pd-product-icon"', false)
+        ->assertSee('M6 8h12l1 12H5L6 8Z', false)->assertDontSee('res.cloudinary.com', false);
 
     $clave = 'productos/'.Str::uuid().'.png';
-    expect(ImagenProducto::url('productos/../privado.jpg'))->toBeNull();
-    config(['filesystems.disks.r2.url' => 'https://simulado.r2.cloudflarestorage.com']);
-    expect(ImagenProducto::url($clave))->toBeNull();
-    config(['filesystems.disks.r2.url' => null]);
-    expect(ImagenProducto::url($clave))->toBeNull();
+    $this->productos->updateOne(['_id' => $this->idProducto], ['$set' => ['imagen_clave' => $clave]]);
+    $this->get($ruta)->assertOk()->assertSee('https://fotos.example.test/'.$clave, false);
+    config(['services.imagenes_r2.url' => 'https://simulado.r2.cloudflarestorage.com']);
+    $this->get($ruta)->assertOk()->assertSee('M6 8h12l1 12H5L6 8Z', false)
+        ->assertDontSee('simulado.r2.cloudflarestorage.com', false);
+    expect(ImagenProducto::url('cloudinary:v4/productos/../privado.jpg'))->toBeNull();
 });
 
-test('el adaptador S3 genera una subida sin ACL y con el MIME correcto sin abrir una conexión', function () {
-    $peticion = null;
-    config(['filesystems.disks.r2.http_handler' => function (RequestInterface $request) use (&$peticion) {
-        $peticion = $request;
+test('la falta de credenciales impide instanciar el cliente de subida', function () {
+    config(['services.cloudinary.api_secret' => null]);
+    $this->cliente->shouldNotReceive('upload');
+    $this->actingAs(User::factory()->make(['rol' => ['nombre' => 'administrador']]));
+    $this->put($this->edicion, $this->datos + ['imagen' => fotoDePrueba()])->assertSessionHasErrors('imagen');
 
-        return Create::promiseFor(new Response(200));
-    }]);
-    Storage::forgetDisk('r2');
+    expect(isset($this->productos->findOne(['_id' => $this->idProducto])['imagen_clave']))->toBeFalse();
+});
 
-    $clave = ImagenProducto::subir(fotoDePrueba());
+test('el SDK firma la solicitud al entorno configurado usando un transporte simulado', function () {
+    $this->app->forgetInstance(UploadApi::class);
+    $sdk = $this->app->make(UploadApi::class);
+    $transporte = Mockery::mock(ClientInterface::class);
+    $transporte->shouldReceive('sendRequest')->once()->andReturnUsing(function (RequestInterface $peticion) {
+        expect($peticion->getMethod())->toBe('POST')
+            ->and((string) $peticion->getUri())->toBe('https://api.cloudinary.com/v1_1/nube-simulada/image/upload');
+        $cuerpo = (string) $peticion->getBody();
+        expect($cuerpo)->toContain('name="signature"', 'name="api_key"')
+            ->not->toContain('secreto-simulado');
+        preg_match('~name="public_id"[^\r\n]*\r\n(?:[^\r\n]+\r\n)*\r\n(productos/[a-f0-9-]{36})\r\n~', $cuerpo, $id);
 
-    expect($peticion->getMethod())->toBe('PUT')
-        ->and($peticion->getUri()->getPath())->toBe('/fotos-prueba/'.$clave)
-        ->and($peticion->getHeaderLine('Content-Type'))->toBe('image/png')
-        ->and($peticion->hasHeader('x-amz-acl'))->toBeFalse();
+        return new Response(200, ['Content-Type' => 'application/json'], json_encode([
+            'public_id' => $id[1], 'resource_type' => 'image', 'type' => 'upload',
+            'format' => 'png', 'version' => 1234567890,
+        ], JSON_THROW_ON_ERROR));
+    });
+    $this->app->instance(UploadApi::class, $sdk->setHttpClient($transporte));
+
+    expect(ImagenProducto::subir(fotoDePrueba()))->toStartWith('cloudinary:v1234567890/productos/');
 });
