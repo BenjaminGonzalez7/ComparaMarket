@@ -11,7 +11,19 @@ permissions:
 
 jobs:
   ci:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    env:
+      APP_ENV: testing
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ':memory:'
+      DB_URL: ''
+      MONGODB_URI: 'mongodb://127.0.0.1:1/?directConnection=true&serverSelectionTimeoutMS=500'
+      MONGODB_DATABASE: ''
+      MAIL_MAILER: array
 
     steps:
       - name: Checkout code
@@ -23,16 +35,44 @@ jobs:
         uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
         with:
           php-version: '8.5'
+          extensions: mongodb-2.3.2, pdo_sqlite, gd
           tools: composer:v2
           coverage: none
 
       - name: Setup Node
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: '22'
+          node-version: '24'
 
-      - name: Setup Application
-        run: composer setup
+      - name: Install and build test dependencies
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          composer check-platform-reqs
+          npm ci --include=optional --no-audit --no-fund
+          npm run build
 
-      - name: Run CI Checks
-        run: composer ci:check
+      - name: Install MongoDB Community for tests
+        run: |
+          archive=mongodb-linux-x86_64-ubuntu2404-8.0.16
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://fastdl.mongodb.org/linux/$archive.tgz" -o "$RUNNER_TEMP/mongodb.tgz"
+          tar -xzf "$RUNNER_TEMP/mongodb.tgz" -C "$RUNNER_TEMP" "$archive/bin/mongod"
+          mv "$RUNNER_TEMP/$archive/bin/mongod" "$RUNNER_TEMP/mongod"
+          "$RUNNER_TEMP/mongod" --version
+
+      - name: Run the isolated test suite
+        run: |
+          sudo unshare --net --fork --kill-child bash -euc '
+            ip link set lo up
+            exec runuser -u "$1" -- bash tests/run-isolated.sh "$2"
+          ' _ "$(id -un)" "$RUNNER_TEMP/mongod"
+
+      - name: Check formatting (advisory)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: composer lint:check
+
+      - name: Check types (advisory)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: composer types:check
