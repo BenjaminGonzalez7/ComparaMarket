@@ -10,12 +10,14 @@
     |--------------------------------------------------------------------------
     */
 
-    $preciosOrdenados = $preciosVigentes
-        ->sortBy(fn ($precio) => (float) $precio->valor)
-        ->values();
-
     $precioMasBarato = $preciosOrdenados->first();
     $precioMasCaro = $preciosOrdenados->last();
+
+    $etiquetasAntiguedad = [
+        'reciente' => 'Reporte reciente',
+        'antiguo' => 'Puede estar desactualizado',
+        'desconocida' => 'Antigüedad desconocida',
+    ];
 
     $ahorro = 0;
 
@@ -1101,7 +1103,7 @@
             <div class="pd-best-top">
 
                 <span class="pd-best-label">
-                    Mejor precio disponible
+                    Menor importe reportado
                 </span>
 
                 <div class="pd-best-icon">
@@ -1131,8 +1133,8 @@
                 </p>
 
                 <p class="pd-best-description">
-                    El precio más económico entre los registros
-                    disponibles de este producto.
+                    Reporte de la comunidad. El importe puede haber cambiado.
+                    {{ $etiquetasAntiguedad[$precioMasBarato->antiguedad] }}
                 </p>
 
                 <div class="pd-best-branch">
@@ -1148,7 +1150,7 @@
             @else
 
                 <p class="pd-best-empty">
-                    Sin precios registrados
+                    Sin precios en sucursales activas
                 </p>
 
                 <p class="pd-best-description">
@@ -1207,7 +1209,7 @@
             <article class="pd-stat-card featured">
 
                 <span class="pd-stat-label">
-                    Mejor precio
+                    Menor importe reportado
                 </span>
 
                 <strong class="pd-stat-value">
@@ -1224,7 +1226,7 @@
             <article class="pd-stat-card">
 
                 <span class="pd-stat-label">
-                    Ahorro máximo
+                    Diferencia entre reportes
                 </span>
 
                 <strong class="pd-stat-value">
@@ -1250,8 +1252,7 @@
                 </strong>
 
                 <p class="pd-stat-description">
-                    Registros recientes disponibles
-                    para comparar entre sucursales.
+                    Últimos reportes disponibles para sucursales activas.
                 </p>
 
             </article>
@@ -1317,12 +1318,11 @@
                 </div>
 
                 <h3>
-                    Todavía no existen precios registrados
+                    No hay precios para comparar en sucursales activas
                 </h3>
 
                 <p>
-                    Este producto aún no tiene precios para comparar.
-                    Puedes colaborar registrando el primero.
+                    Los reportes anteriores se pueden consultar en el historial.
                 </p>
 
             </div>
@@ -1365,13 +1365,10 @@
 
                         <tbody>
 
-                            @foreach ($preciosOrdenados as $indice => $precio)
+                            @foreach ($preciosOrdenados as $precio)
 
                                 @php
-                                    $esMasBarato = $indice === 0;
-
-                                    $esMasCaro = $indice ===
-                                        ($preciosOrdenados->count() - 1);
+                                    $esMasBarato = $precio->valor === $precioMasBarato->valor;
                                 @endphp
 
                                 <tr class="{{ $esMasBarato ? 'pd-best-row' : '' }}">
@@ -1406,7 +1403,7 @@
                                                 @if ($esMasBarato)
 
                                                     <span class="pd-branch-note">
-                                                        Mejor opción
+                                                        Menor importe reportado
                                                     </span>
 
                                                 @endif
@@ -1430,11 +1427,11 @@
                                     <td>
                                         @if (!empty($precio->fecha_hora))
 
-                                            {{ \Carbon\Carbon::parse($precio->fecha_hora)->timezone('America/Santiago')->format('d/m/Y H:i') }}
+                                            {{ $precio->fecha_hora->timezone('America/Santiago')->format('d/m/Y H:i') }}
 
                                         @else
 
-                                            Sin fecha
+                                            Sin fecha verificable
 
                                         @endif
                                     </td>
@@ -1457,25 +1454,9 @@
 
                                     <td>
 
-                                        @if ($esMasBarato)
-
-                                            <span class="pd-badge">
-                                                ✓ Más barato
-                                            </span>
-
-                                        @elseif ($esMasCaro && $preciosOrdenados->count() > 1)
-
-                                            <span class="pd-badge expensive">
-                                                Más caro
-                                            </span>
-
-                                        @else
-
-                                            <span class="pd-badge neutral">
-                                                Disponible
-                                            </span>
-
-                                        @endif
+                                        <span class="pd-badge {{ $precio->antiguedad === 'antiguo' ? 'expensive' : ($precio->antiguedad === 'desconocida' ? 'neutral' : '') }}">
+                                            {{ $etiquetasAntiguedad[$precio->antiguedad] }}
+                                        </span>
 
                                     </td>
 
@@ -1491,9 +1472,7 @@
 
                 <div class="pd-table-footer">
 
-                    Los precios corresponden a los registros más recientes
-                    disponibles por sucursal. La primera alternativa
-                    representa el menor precio registrado para este producto.
+                    Últimos reportes de la comunidad por sucursal activa. Los supermercados no verifican estos importes.
 
                 </div>
 

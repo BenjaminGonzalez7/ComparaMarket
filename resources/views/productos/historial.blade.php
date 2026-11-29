@@ -935,11 +935,11 @@
     <nav class="hi-navigation" aria-label="Navegación del historial">
 
         <a
-            href="{{ route('productos.show', $producto->id) }}"
+            href="{{ $producto->activo ? route('productos.show', $producto->id) : route('productos.index') }}"
             class="hi-back"
         >
             <span aria-hidden="true">←</span>
-            Volver al producto
+            {{ $producto->activo ? 'Volver al producto' : 'Volver al catálogo' }}
         </a>
 
         <span class="hi-navigation-label">
@@ -949,6 +949,10 @@
     </nav>
 
     {{-- PORTADA --}}
+
+    @unless ($producto->activo)
+        <p>Producto desactivado. Los reportes de esta página son históricos.</p>
+    @endunless
 
     <section class="hi-hero">
 

@@ -3,11 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Precio;
 use App\Models\Producto;
+use App\Services\ComparacionPrecios;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use MongoDB\BSON\ObjectId;
 
 class ProductoController extends Controller
 {
@@ -46,45 +45,27 @@ class ProductoController extends Controller
      * Detalle del producto con el último precio por sucursal
      * y el menor precio vigente.
      */
-    public function show(string $id): JsonResponse
+    public function show(string $id, ComparacionPrecios $comparacion): JsonResponse
     {
-        if (preg_match('/^[a-f0-9]{24}$/i', $id)) {
-            $productoId = new ObjectId($id);
-        } elseif (ctype_digit($id)) {
-            $productoId = (int) $id;
-        } else {
-            return response()->json(['message' => 'Identificador de producto no válido.'], 404);
-        }
+        $producto = $comparacion->producto($id);
 
-        $producto = Producto::where('_id', $productoId)
-            ->where('activo', true)
-            ->first();
-
-        if (!$producto) {
+        if (($producto['activo'] ?? false) !== true) {
             return response()->json(['message' => 'Producto no encontrado.'], 404);
         }
 
-        $vigentes = Precio::where('producto_id', $productoId)
-            ->get()
-            ->groupBy(fn ($precio) => (string) (
-                data_get($precio->sucursal, '_id')
-                ?? data_get($precio->sucursal, 'id')
-                ?? 'sin-sucursal-' . $precio->getKey()
-            ))
-            ->map(fn ($precios) => $precios->sortByDesc('fecha_hora')->first())
-            ->values();
-
-        $menor = $vigentes->min('valor');
+        $precios = $comparacion->paraProducto($producto);
+        $menor = $precios->first()?->valor;
 
         return response()->json([
-            'data' => array_merge($this->formatearProducto($producto), [
-                'menor_precio' => $menor !== null ? (float) $menor : null,
-                'precios' => $vigentes->map(fn ($precio) => [
-                    'sucursal' => data_get($precio->sucursal, 'nombre'),
-                    'comuna' => data_get($precio->sucursal, 'comuna'),
-                    'valor' => (float) $precio->valor,
-                    'fecha_hora' => optional($precio->fecha_hora)->toIso8601String(),
-                    'es_menor' => $menor !== null && (float) $precio->valor === (float) $menor,
+            'data' => array_merge($this->formatearProducto(Producto::hydrate([$producto])->first()), [
+                'menor_precio' => $menor,
+                'precios' => $precios->map(fn ($precio) => [
+                    'sucursal' => $precio->sucursal['nombre'] ?? null,
+                    'comuna' => $precio->sucursal['comuna'] ?? null,
+                    'valor' => $precio->valor,
+                    'fecha_hora' => $precio->fecha_hora?->toIso8601String(),
+                    'es_menor' => $precio->valor === $menor,
+                    'antiguedad' => $precio->antiguedad,
                 ])->values(),
             ]),
         ]);

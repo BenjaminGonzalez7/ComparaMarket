@@ -4,51 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Producto;
 use App\Models\Sucursal;
-use App\Models\Precio;
+use App\Services\ComparacionPrecios;
 use Illuminate\Http\Request;
-use MongoDB\BSON\ObjectId;
 
 class ProductoController extends Controller
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Buscar producto por su identificador real de MongoDB
-    |--------------------------------------------------------------------------
-    |
-    | Compatible con identificadores numericos y ObjectId.
-    | Evitamos findOrFail porque el modelo Producto utiliza
-    | keyType string y algunos documentos pueden tener _id numerico.
-    |
-    */
-
-    private function obtenerProductoId($id)
-    {
-        $id = (string) $id;
-
-        if (preg_match('/^[a-f0-9]{24}$/i', $id)) {
-            return new ObjectId($id);
-        }
-
-        if (ctype_digit($id)) {
-            return (int) $id;
-        }
-
-        abort(404);
-    }
-
-    private function buscarProducto($id): Producto
-    {
-        $productoId = $this->obtenerProductoId($id);
-
-        $producto = Producto::where('_id', $productoId)->first();
-
-        if (!$producto) {
-            abort(404);
-        }
-
-        return $producto;
-    }
-
     /*
     |--------------------------------------------------------------------------
     | Obtener identificador de sucursal desde un registro de precio
@@ -165,66 +125,20 @@ class ProductoController extends Controller
     |--------------------------------------------------------------------------
     */
 
-    public function show($id)
+    public function show(string $id, ComparacionPrecios $comparacion)
     {
-        $productoId = $this->obtenerProductoId($id);
+        $producto = $comparacion->producto($id);
 
-        $producto = $this->buscarProducto($id);
-
-        /*
-         * Obtener todos los precios registrados del producto.
-         */
-
-        $precios = Precio::where(
-            'producto_id',
-            $productoId
-        )->get();
-
-        /*
-         * Obtener el precio mas reciente por sucursal.
-         */
-
-        $preciosVigentes = $precios
-            ->groupBy(function ($precio) {
-
-                $sucursal = $precio->sucursal ?? [];
-
-                return (string) (
-                    $sucursal['_id']
-                    ?? $sucursal['id']
-                    ?? 'sin-sucursal-' . $precio->getKey()
-                );
-
-            })
-            ->map(function ($preciosSucursal) {
-
-                return $preciosSucursal
-                    ->sortByDesc(function ($precio) {
-                        return $precio->fecha_hora;
-                    })
-                    ->first();
-
-            })
-            ->values();
-
-        /*
-         * Calcular el menor precio vigente.
-         */
-
-        $menorPrecio = $preciosVigentes->min('valor');
-
-        /*
-         * Obtener sucursales activas.
-         */
+        abort_unless(($producto['activo'] ?? false) === true, 404);
 
         $sucursales = Sucursal::where('activo', true)
             ->orderBy('nombre')
-            ->get();
+            ->get()
+            ->filter(fn (Sucursal $sucursal) => is_int($sucursal->getKey()));
 
         return view('productos.show', [
-            'producto' => $producto,
-            'preciosVigentes' => $preciosVigentes,
-            'menorPrecio' => $menorPrecio,
+            'producto' => Producto::hydrate([$producto])->first(),
+            'preciosOrdenados' => $comparacion->paraProducto($producto),
             'sucursales' => $sucursales,
         ]);
     }
@@ -246,11 +160,11 @@ class ProductoController extends Controller
     |
     */
 
-    public function historial(Request $request, $id)
+    public function historial(Request $request, string $id, ComparacionPrecios $comparacion)
     {
-        $productoId = $this->obtenerProductoId($id);
+        $producto = $comparacion->producto($id);
 
-        $producto = $this->buscarProducto($id);
+        abort_if($producto === null, 404);
 
         /*
          * Validar el identificador recibido desde el formulario.
@@ -274,13 +188,14 @@ class ProductoController extends Controller
          * Conservamos los registros originales de MongoDB.
          */
 
-        $historialCompleto = Precio::where(
-            'producto_id',
-            $productoId
-        )
-            ->orderByDesc('fecha_hora')
-            ->orderByDesc('_id')
-            ->get();
+        $historialCompleto = collect($comparacion->reportes($producto))
+            ->map(function (array $reporte) {
+                $reporte['fecha_hora'] = ComparacionPrecios::fecha($reporte['fecha_hora'] ?? null);
+                $reporte['valor'] = (float) (string) ($reporte['valor'] ?? 0);
+
+                return (object) $reporte;
+            })
+            ->sortByDesc('fecha_hora');
 
         /*
          * Construir las opciones del selector utilizando
@@ -349,7 +264,7 @@ class ProductoController extends Controller
          */
 
         return view('productos.historial', [
-            'producto' => $producto,
+            'producto' => Producto::hydrate([$producto])->first(),
             'historial' => $historial,
             'sucursalesHistorial' => $sucursalesHistorial,
             'sucursalSeleccionada' => $sucursalSeleccionada,
