@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Sucursal;
 use App\Services\CadenasSupermercado;
 use App\Services\IdentificadoresCatalogo;
+use App\Services\ListadoCatalogo;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -23,12 +24,18 @@ class SucursalController extends Controller
     | Listado administrativo de sucursales
     |--------------------------------------------------------------------------
     */
-    public function index()
+    public function index(Request $request)
     {
-        $sucursales = Sucursal::orderBy('nombre')->get();
+        $filtros = ListadoCatalogo::filtros($request, admin: true);
+        $sucursales = ListadoCatalogo::consultar(
+            Sucursal::query(), ['nombre', 'cadena.nombre', 'cadena', 'direccion', 'comuna'], $filtros, admin: true,
+        )->paginate(ListadoCatalogo::POR_PAGINA)->appends($filtros);
 
         return view('admin.sucursales.index', [
             'sucursales' => $sucursales,
+            'filtros' => $filtros,
+            'total' => Sucursal::count(),
+            'activas' => Sucursal::where('activo', true)->count(),
         ]);
     }
 

@@ -3,117 +3,11 @@
 @section('title', 'Historial - ' . $producto->nombre . ' | ComparaMarket')
 
 @php
-    /*
-    |--------------------------------------------------------------------------
-    | FILTROS DEL HISTORIAL
-    |--------------------------------------------------------------------------
-    */
-
-    $periodo = (string) request('periodo', '1');
-
-    if (!in_array($periodo, ['1', '3', '6', '12'], true)) {
-        $periodo = '1';
-    }
-
-    $sucursalSeleccionada = (string) ($sucursalSeleccionada ?? '');
-
-    $sucursalesHistorial = $sucursalesHistorial ?? collect();
-
-    $fechaInicio = now()->subMonths((int) $periodo);
-
-    /*
-    |--------------------------------------------------------------------------
-    | APLICAR EL FILTRO DE PERÍODO
-    |--------------------------------------------------------------------------
-    |
-    | El controlador ya entrega el historial filtrado por sucursal.
-    | Nunca recuperamos datos de otras sucursales ni fechas.
-    |
-    */
-
-    $registrosPeriodo = $historial
-        ->filter(function ($precio) use ($fechaInicio) {
-            if (empty($precio->fecha_hora)) {
-                return false;
-            }
-
-            return \Carbon\Carbon::parse($precio->fecha_hora)
-                ->gte($fechaInicio);
-        })
-        ->values();
-
-    $sinRegistrosPeriodo = $registrosPeriodo->isEmpty()
-        && $historial->isNotEmpty();
-
-    $historialFiltrado = $registrosPeriodo;
-
-    /*
-    |--------------------------------------------------------------------------
-    | ORDENAR REGISTROS
-    |--------------------------------------------------------------------------
-    */
-
-    $historialOrdenado = $historialFiltrado
-        ->sortByDesc(function ($precio) {
-            return empty($precio->fecha_hora)
-                ? 0
-                : \Carbon\Carbon::parse($precio->fecha_hora)->timestamp;
-        })
-        ->values();
-
-    /*
-    |--------------------------------------------------------------------------
-    | DATOS PARA EL GRÁFICO
-    |--------------------------------------------------------------------------
-    */
-
-    $historialGrafico = $historialFiltrado
-        ->filter(fn ($precio) => !empty($precio->fecha_hora))
-        ->sortBy(function ($precio) {
-            return \Carbon\Carbon::parse($precio->fecha_hora)->timestamp;
-        })
-        ->values();
-
-    $fechasGrafico = $historialGrafico
-        ->map(function ($precio) {
-            return \Carbon\Carbon::parse($precio->fecha_hora)
-                ->format('d/m/Y');
-        })
-        ->all();
-
-    $valoresGrafico = $historialGrafico
-        ->map(function ($precio) {
-            return (float) $precio->valor;
-        })
-        ->all();
-
-    /*
-    |--------------------------------------------------------------------------
-    | ESTADÍSTICAS
-    |--------------------------------------------------------------------------
-    */
-
-    $registroReciente = $historialOrdenado->first();
-
-    $precioReciente = $registroReciente
-        ? (float) $registroReciente->valor
-        : null;
-
-    $precioMinimo = $historialFiltrado->isNotEmpty()
-        ? (float) $historialFiltrado->min('valor')
-        : null;
-
-    $precioMaximo = $historialFiltrado->isNotEmpty()
-        ? (float) $historialFiltrado->max('valor')
-        : null;
-
-    $cantidadRegistros = $historialFiltrado->count();
-
+    $cantidadRegistros = $historial->total();
     $nombreSucursalSeleccionada = $sucursalSeleccionada === ''
         ? 'Todas las sucursales'
-        : collect($sucursalesHistorial)
-            ->firstWhere('id', $sucursalSeleccionada)['nombre']
-                ?? 'Sucursal seleccionada';
+        : $sucursalesHistorial->firstWhere('id', $sucursalSeleccionada)['nombre']
+            ?? 'Sucursal seleccionada';
 @endphp
 
 @push('styles')
@@ -1282,7 +1176,7 @@
 
         </div>
 
-        @if ($historialGrafico->isEmpty())
+        @if ($fechasGrafico === [])
 
             <div class="hi-empty">
 
@@ -1360,6 +1254,9 @@
 
                     @endif
 
+                    @if ($cantidadRegistros > $limiteGrafico)
+                        Se muestran los {{ $limiteGrafico }} reportes más recientes del período.
+                    @endif
                 </p>
 
             </div>
@@ -1398,7 +1295,7 @@
 
         </div>
 
-        @if ($historialOrdenado->isEmpty())
+        @if ($historial->isEmpty())
 
             <div class="hi-empty">
 
@@ -1452,7 +1349,7 @@
 
                         <tbody>
 
-                            @foreach ($historialOrdenado as $precio)
+                            @foreach ($historial as $precio)
 
                                 @php
                                     $esMinimo = $precioMinimo !== null
@@ -1549,6 +1446,8 @@
 
                 </div>
 
+                <x-paginacion :paginador="$historial" />
+
                 <div class="hi-table-footer">
 
                     Los registros están ordenados desde el más
@@ -1602,7 +1501,7 @@
 
 {{-- CHART.JS --}}
 
-@if ($historialGrafico->isNotEmpty())
+@if ($fechasGrafico !== [])
 
     @push('scripts')
 

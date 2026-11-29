@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Producto;
 use App\Services\IdentificadoresCatalogo;
+use App\Services\ListadoCatalogo;
 use Illuminate\Http\Request;
 
 class ProductoController extends Controller
@@ -119,12 +120,18 @@ class ProductoController extends Controller
     |--------------------------------------------------------------------------
     */
 
-    public function index()
+    public function index(Request $request)
     {
-        $productos = Producto::orderBy('nombre')->get();
+        $filtros = ListadoCatalogo::filtros($request, admin: true);
+        $productos = ListadoCatalogo::consultar(
+            Producto::query(), ['nombre', 'marca', 'codigo_barra', 'categoria.nombre'], $filtros, admin: true,
+        )->paginate(ListadoCatalogo::POR_PAGINA)->appends($filtros);
 
         return view('admin.productos.index', [
             'productos' => $productos,
+            'filtros' => $filtros,
+            'total' => Producto::count(),
+            'activos' => Producto::where('activo', true)->count(),
         ]);
     }
 

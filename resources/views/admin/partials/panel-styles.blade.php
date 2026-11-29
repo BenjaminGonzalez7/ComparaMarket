@@ -368,11 +368,6 @@
         color: #9A4542;
     }
 
-    [data-cm-admin-row][hidden],
-    [data-cm-admin-empty][hidden] {
-        display: none !important;
-    }
-
     /* RESPONSIVE */
 
     @media (max-width: 900px) {
@@ -422,59 +417,4 @@
         }
     }
 </style>
-@endpush
-
-@push('scripts')
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-        document.querySelectorAll('[data-cm-admin-panel]').forEach(function (panel) {
-            const search = panel.querySelector('[data-cm-admin-search]');
-            const status = panel.querySelector('[data-cm-admin-status]');
-            const rows = Array.from(panel.querySelectorAll('[data-cm-admin-row]'));
-            const empty = panel.querySelector('[data-cm-admin-empty]');
-            const counter = panel.querySelector('[data-cm-admin-visible]');
-
-            const normalize = text =>
-                String(text || '')
-                    .normalize('NFD')
-                    .replace(/[\u0300-\u036f]/g, '')
-                    .toLowerCase();
-
-            function filter() {
-                const term = normalize(search ? search.value.trim() : '');
-                const selected = status ? status.value : 'todos';
-                let visible = 0;
-
-                rows.forEach(function (row) {
-                    const content = normalize(
-                        row.getAttribute('data-admin-search') || row.textContent
-                    );
-
-                    const matches =
-                        (!term || content.includes(term)) &&
-                        (selected === 'todos' || row.dataset.status === selected);
-
-                    row.hidden = !matches;
-
-                    if (matches) {
-                        visible++;
-                    }
-                });
-
-                if (empty) {
-                    empty.hidden = visible !== 0;
-                }
-
-                if (counter) {
-                    counter.textContent = visible;
-                }
-            }
-
-            if (search) search.addEventListener('input', filter);
-            if (status) status.addEventListener('change', filter);
-
-            filter();
-        });
-    });
-</script>
 @endpush

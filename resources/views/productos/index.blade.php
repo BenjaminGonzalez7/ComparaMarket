@@ -908,8 +908,8 @@
             </div>
 
             <span class="pr-count">
-                {{ $productos->count() }}
-                {{ $productos->count() === 1 ? 'producto' : 'productos' }}
+                {{ $productos->total() }}
+                {{ $productos->total() === 1 ? 'producto' : 'productos' }}
             </span>
 
         </div>
@@ -1057,6 +1057,8 @@
             </div>
 
         @endif
+
+        <x-paginacion :paginador="$productos" />
 
     </section>
 

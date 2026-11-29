@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Producto;
 use App\Services\ComparacionPrecios;
+use App\Services\ListadoCatalogo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -17,21 +18,8 @@ class ProductoController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $datos = $request->validate([
-            'buscar' => ['nullable', 'string', 'max:100'],
-        ]);
-
-        $buscar = $datos['buscar'] ?? null;
-
-        $productos = Producto::where('activo', true)
-            ->when($buscar, function ($query, $buscar) {
-                $query->where(function ($query) use ($buscar) {
-                    $query->where('nombre', 'like', '%' . $buscar . '%')
-                        ->orWhere('marca', 'like', '%' . $buscar . '%')
-                        ->orWhere('codigo_barra', 'like', '%' . $buscar . '%');
-                });
-            })
-            ->orderBy('nombre')
+        $filtros = ListadoCatalogo::filtros($request);
+        $productos = ListadoCatalogo::consultar(Producto::where('activo', true), ListadoCatalogo::PRODUCTOS, $filtros)
             ->get();
 
         return response()->json([

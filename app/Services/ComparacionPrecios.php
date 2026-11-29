@@ -14,6 +14,8 @@ use MongoDB\Database;
 
 class ComparacionPrecios
 {
+    public const PATRON_FECHA = '\A(\d{4})-(\d{2})-(\d{2})(?:[T ](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,6})?)?(?:Z|[+-](?:[01]\d|2[0-3]):?[0-5]\d)?)?\z';
+
     private const TIPOS = ['typeMap' => ['root' => 'array', 'document' => 'array', 'array' => 'array']];
 
     public function producto(string $id): ?array
@@ -33,6 +35,14 @@ class ComparacionPrecios
 
     public function reportes(array $producto): iterable
     {
+        return $this->mongo()->selectCollection('precios')->find(
+            ['producto_id' => ['$in' => $this->referenciasProducto($producto)]],
+            self::TIPOS + ['projection' => ['producto_id' => 1, 'sucursal' => 1, 'valor' => 1, 'fecha_hora' => 1]],
+        );
+    }
+
+    public function referenciasProducto(array $producto): array
+    {
         $mongo = $this->mongo();
         $id = $producto['_id'];
         $referencias = [$id];
@@ -46,10 +56,7 @@ class ComparacionPrecios
             $referencias[] = $alternativa;
         }
 
-        return $mongo->selectCollection('precios')->find(
-            ['producto_id' => ['$in' => $referencias]],
-            self::TIPOS + ['projection' => ['producto_id' => 1, 'sucursal' => 1, 'valor' => 1, 'fecha_hora' => 1]],
-        );
+        return $referencias;
     }
 
     public function paraProducto(array $producto): Collection
@@ -122,7 +129,7 @@ class ComparacionPrecios
         }
 
         if (! is_string($valor) || ! preg_match(
-            '/\A(\d{4})-(\d{2})-(\d{2})(?:[T ](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,6})?)?(?:Z|[+-](?:[01]\d|2[0-3]):?[0-5]\d)?)?\z/',
+            '/'.self::PATRON_FECHA.'/',
             $valor,
             $partes,
         ) || ! checkdate((int) $partes[2], (int) $partes[3], (int) $partes[1])) {

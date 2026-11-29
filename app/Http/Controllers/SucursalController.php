@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Sucursal;
+use App\Services\ListadoCatalogo;
 
 class SucursalController extends Controller
 {
@@ -18,8 +19,8 @@ class SucursalController extends Controller
          * y las ordenamos por nombre.
          */
         $sucursales = Sucursal::where('activo', true)
-            ->orderBy('nombre')
-            ->get();
+            ->orderBy('nombre')->orderBy('_id')
+            ->paginate(ListadoCatalogo::POR_PAGINA);
 
 
         /*

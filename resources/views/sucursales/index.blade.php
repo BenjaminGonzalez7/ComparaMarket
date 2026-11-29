@@ -1114,9 +1114,9 @@
 
                 <span class="su-count-dot"></span>
 
-                {{ $sucursales->count() }}
+                {{ $sucursales->total() }}
 
-                {{ $sucursales->count() === 1 ? 'sucursal' : 'sucursales' }}
+                {{ $sucursales->total() === 1 ? 'sucursal' : 'sucursales' }}
 
             </span>
 
@@ -1337,6 +1337,8 @@
             </div>
 
         @endif
+
+        <x-paginacion :paginador="$sucursales" />
 
     </section>
 

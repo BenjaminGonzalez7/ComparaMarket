@@ -401,6 +401,8 @@
 
                 @endif
 
+        <x-paginacion :paginador="$productos" />
+
             </section>
 
 

@@ -6,12 +6,6 @@
 @include('admin.partials.panel-styles')
 
 @section('content')
-@php
-    $total = $productos->count();
-    $activos = $productos->filter(
-        fn ($producto) => (bool) ($producto->activo ?? false)
-    )->count();
-@endphp
 
 <div class="cm-admin-page">
 
@@ -74,7 +68,7 @@
         </span>
     </div>
 
-    <section class="cm-admin-panel" data-cm-admin-panel>
+    <section class="cm-admin-panel">
 
         <div class="cm-admin-toolbar">
             <div>
@@ -87,25 +81,28 @@
                 </p>
             </div>
 
-            <div class="cm-admin-filters">
+            <form class="cm-admin-filters" method="GET">
                 <input
                     type="search"
                     class="cm-admin-input"
                     placeholder="Buscar producto, marca o código..."
                     aria-label="Buscar productos"
-                    data-cm-admin-search
+                    name="buscar"
+                    maxlength="100"
+                    value="{{ $filtros['buscar'] ?? '' }}"
                 >
 
                 <select
                     class="cm-admin-select"
                     aria-label="Filtrar productos por estado"
-                    data-cm-admin-status
+                    name="estado"
                 >
-                    <option value="todos">Todos los estados</option>
-                    <option value="activo">Activos</option>
-                    <option value="inactivo">Inactivos</option>
+                    <option value="todos" @selected(($filtros['estado'] ?? 'todos') === 'todos')>Todos los estados</option>
+                    <option value="activo" @selected(($filtros['estado'] ?? 'todos') === 'activo')>Activos</option>
+                    <option value="inactivo" @selected(($filtros['estado'] ?? 'todos') === 'inactivo')>Inactivos</option>
                 </select>
-            </div>
+                <button type="submit" class="cm-admin-btn cm-admin-btn--light">Filtrar</button>
+            </form>
         </div>
 
         <div class="cm-admin-table-scroll">
@@ -133,9 +130,6 @@
                         @endphp
 
                         <tr
-                            data-cm-admin-row
-                            data-status="{{ $activo ? 'activo' : 'inactivo' }}"
-                            data-admin-search="{{ ($producto->nombre ?? '') . ' ' . ($producto->marca ?? '') . ' ' . ($producto->codigo_barra ?? '') . ' ' . $categoria }}"
                         >
                             <td>
                                 <div class="cm-admin-entity">
@@ -211,19 +205,22 @@
             </table>
         </div>
 
+        @if ($productos->isEmpty())
         <div
             class="cm-admin-empty"
-            data-cm-admin-empty
-            hidden
         >
             No se encontraron productos.
         </div>
 
+        @endif
+
+        <x-paginacion :paginador="$productos" />
+
         <div class="cm-admin-foot">
             <span>
                 Mostrando
-                <strong data-cm-admin-visible>{{ $total }}</strong>
-                de {{ $total }} productos
+                <strong>{{ $productos->count() }}</strong>
+                de {{ $productos->total() }} productos
             </span>
 
             <a href="{{ route('productos.index') }}">

@@ -6,12 +6,6 @@
 @include('admin.partials.panel-styles')
 
 @section('content')
-@php
-    $total = $sucursales->count();
-    $activas = $sucursales->filter(
-        fn ($sucursal) => (bool) ($sucursal->activo ?? false)
-    )->count();
-@endphp
 
 <div class="cm-admin-page">
 
@@ -74,7 +68,7 @@
         </span>
     </div>
 
-    <section class="cm-admin-panel" data-cm-admin-panel>
+    <section class="cm-admin-panel">
 
         <div class="cm-admin-toolbar">
             <div>
@@ -87,25 +81,28 @@
                 </p>
             </div>
 
-            <div class="cm-admin-filters">
+            <form class="cm-admin-filters" method="GET">
                 <input
                     type="search"
                     class="cm-admin-input"
                     placeholder="Buscar sucursal, comuna o dirección..."
                     aria-label="Buscar sucursales"
-                    data-cm-admin-search
+                    name="buscar"
+                    maxlength="100"
+                    value="{{ $filtros['buscar'] ?? '' }}"
                 >
 
                 <select
                     class="cm-admin-select"
                     aria-label="Filtrar sucursales por estado"
-                    data-cm-admin-status
+                    name="estado"
                 >
-                    <option value="todos">Todos los estados</option>
-                    <option value="activo">Activas</option>
-                    <option value="inactivo">Inactivas</option>
+                    <option value="todos" @selected(($filtros['estado'] ?? 'todos') === 'todos')>Todos los estados</option>
+                    <option value="activo" @selected(($filtros['estado'] ?? 'todos') === 'activo')>Activas</option>
+                    <option value="inactivo" @selected(($filtros['estado'] ?? 'todos') === 'inactivo')>Inactivas</option>
                 </select>
-            </div>
+                <button type="submit" class="cm-admin-btn cm-admin-btn--light">Filtrar</button>
+            </form>
         </div>
 
         <div class="cm-admin-table-scroll">
@@ -139,9 +136,6 @@
                         @endphp
 
                         <tr
-                            data-cm-admin-row
-                            data-status="{{ $activa ? 'activo' : 'inactivo' }}"
-                            data-admin-search="{{ ($sucursal->nombre ?? '') . ' ' . $cadena . ' ' . ($sucursal->direccion ?? '') . ' ' . ($sucursal->comuna ?? '') }}"
                         >
                             <td>
                                 <div class="cm-admin-entity">
@@ -207,19 +201,22 @@
             </table>
         </div>
 
+        @if ($sucursales->isEmpty())
         <div
             class="cm-admin-empty"
-            data-cm-admin-empty
-            hidden
         >
             No se encontraron sucursales.
         </div>
 
+        @endif
+
+        <x-paginacion :paginador="$sucursales" />
+
         <div class="cm-admin-foot">
             <span>
                 Mostrando
-                <strong data-cm-admin-visible>{{ $total }}</strong>
-                de {{ $total }} sucursales
+                <strong>{{ $sucursales->count() }}</strong>
+                de {{ $sucursales->total() }} sucursales
             </span>
 
             <a href="{{ route('sucursales.index') }}">

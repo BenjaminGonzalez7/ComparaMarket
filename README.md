@@ -519,3 +519,9 @@ Omite `-PhpIni` si el PHP indicado ya carga las extensiones. El lanzador crea un
 Ejecuta la suite con el lanzador. Si falta la instancia temporal o su identidad no coincide, el arranque de PHPUnit falla. En caso de error, el lanzador indica dónde quedaron los archivos temporales de diagnóstico.
 
 El registro de precios requiere una topología MongoDB con transacciones. Una instancia independiente sin replica set no puede guardar precios. La suite activa puntos de fallo únicamente en su servidor temporal para verificar reversión y reintentos de confirmación.
+
+## Paginación del catálogo y del historial
+
+Los listados web ordenan por nombre e ID. El historial ordena por fecha, precisión submilisegundo cuando está disponible e ID. Los enlaces conservan los filtros. La paginación usa desplazamiento y cada página consulta los datos disponibles en ese momento. Si entre dos consultas se inserta, elimina o reordena un registro antes del desplazamiento, una fila puede repetirse o quedar fuera de la navegación. Volver a la primera página refresca la secuencia con los datos actuales.
+
+El historial calcula los totales y extremos sobre todo el período filtrado. El gráfico muestra hasta los 120 reportes más recientes.
