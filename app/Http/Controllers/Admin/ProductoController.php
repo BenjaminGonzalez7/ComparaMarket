@@ -12,9 +12,9 @@ class ProductoController extends Controller
 {
     public function __construct(private IdentificadoresCatalogo $identificadores) {}
 
-    private function buscarProducto(string $id): Producto
+    private function buscarProducto(Request $request, string $id): Producto
     {
-        return $this->identificadores->buscar(new Producto, $id);
+        return $this->identificadores->buscar(new Producto, $id, $request->query('tipo_id'));
     }
 
     /*
@@ -315,9 +315,9 @@ class ProductoController extends Controller
     |--------------------------------------------------------------------------
     */
 
-    public function edit($id)
+    public function edit(Request $request, string $id)
     {
-        $producto = $this->buscarProducto($id);
+        $producto = $this->buscarProducto($request, $id);
 
         return view('admin.productos.edit', [
             'producto' => $producto,
@@ -331,9 +331,9 @@ class ProductoController extends Controller
     |--------------------------------------------------------------------------
     */
 
-    public function update(Request $request, $id)
+    public function update(Request $request, string $id)
     {
-        $producto = $this->buscarProducto($id);
+        $producto = $this->buscarProducto($request, $id);
 
         $datos = $request->validate([
             'codigo_barra' => [
@@ -425,20 +425,23 @@ class ProductoController extends Controller
     |--------------------------------------------------------------------------
     */
 
-    public function cambiarEstado($id)
+    public function cambiarEstado(Request $request, string $id)
     {
-        $producto = $this->buscarProducto($id);
+        $producto = $this->buscarProducto($request, $id);
 
-        $producto->activo = !$producto->activo;
+        $datos = $request->validate(['activo' => ['required', 'boolean']]);
+        $activo = (bool) $datos['activo'];
+        $filtros = ListadoCatalogo::filtros($request, admin: true);
+        $pagina = $request->validate(['page' => ['sometimes', 'integer', 'min:1']]);
 
-        Producto::whereRaw(['_id' => IdentificadoresCatalogo::original($producto)])->update(['activo' => $producto->activo]);
+        Producto::whereRaw(['_id' => IdentificadoresCatalogo::original($producto)])->update(['activo' => $activo]);
 
-        $mensaje = $producto->activo
+        $mensaje = $activo
             ? 'Producto activado correctamente.'
             : 'Producto desactivado correctamente.';
 
         return redirect()
-            ->route('admin.productos.index')
+            ->route('admin.productos.index', $filtros + $pagina)
             ->with('success', $mensaje);
     }
 }

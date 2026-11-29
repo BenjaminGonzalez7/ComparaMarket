@@ -14,9 +14,9 @@ class SucursalController extends Controller
 {
     public function __construct(private IdentificadoresCatalogo $identificadores) {}
 
-    private function buscarSucursal(string $id): Sucursal
+    private function buscarSucursal(Request $request, string $id): Sucursal
     {
-        return $this->identificadores->buscar(new Sucursal, $id);
+        return $this->identificadores->buscar(new Sucursal, $id, $request->query('tipo_id'));
     }
 
     /*
@@ -105,9 +105,9 @@ class SucursalController extends Controller
     | Formulario de edición
     |--------------------------------------------------------------------------
     */
-    public function edit($id)
+    public function edit(Request $request, string $id)
     {
-        $sucursal = $this->buscarSucursal($id);
+        $sucursal = $this->buscarSucursal($request, $id);
 
         return view('admin.sucursales.edit', [
             'sucursal' => $sucursal,
@@ -120,9 +120,9 @@ class SucursalController extends Controller
     | Actualizar una sucursal
     |--------------------------------------------------------------------------
     */
-    public function update(Request $request, $id)
+    public function update(Request $request, string $id)
     {
-        $sucursal = $this->buscarSucursal($id);
+        $sucursal = $this->buscarSucursal($request, $id);
 
         $datos = $request->validate([
             'nombre' => [
@@ -164,19 +164,23 @@ class SucursalController extends Controller
     | Activar o desactivar una sucursal
     |--------------------------------------------------------------------------
     */
-    public function cambiarEstado($id)
+    public function cambiarEstado(Request $request, string $id)
     {
-        $sucursal = $this->buscarSucursal($id);
+        $sucursal = $this->buscarSucursal($request, $id);
 
-        $sucursal->activo = !$sucursal->activo;
-        Sucursal::whereRaw(['_id' => IdentificadoresCatalogo::original($sucursal)])->update(['activo' => $sucursal->activo]);
+        $datos = $request->validate(['activo' => ['required', 'boolean']]);
+        $activo = (bool) $datos['activo'];
+        $filtros = ListadoCatalogo::filtros($request, admin: true);
+        $pagina = $request->validate(['page' => ['sometimes', 'integer', 'min:1']]);
 
-        $mensaje = $sucursal->activo
+        Sucursal::whereRaw(['_id' => IdentificadoresCatalogo::original($sucursal)])->update(['activo' => $activo]);
+
+        $mensaje = $activo
             ? 'Sucursal activada correctamente.'
             : 'Sucursal desactivada correctamente.';
 
         return redirect()
-            ->route('admin.sucursales.index')
+            ->route('admin.sucursales.index', $filtros + $pagina)
             ->with('success', $mensaje);
     }
 }

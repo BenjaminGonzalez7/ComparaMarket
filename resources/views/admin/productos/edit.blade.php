@@ -214,7 +214,7 @@
 
             <form
                 method="POST"
-                action="{{ route('admin.productos.update', (string) $producto->getKey()) }}"
+                action="{{ route('admin.productos.update', \App\Services\IdentificadoresCatalogo::parametrosRuta($producto)) }}"
             >
 
                 @csrf

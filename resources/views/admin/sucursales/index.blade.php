@@ -48,6 +48,10 @@
         </div>
     @endif
 
+    @error('activo')
+        <div class="cm-admin-alert cm-admin-alert--error">{{ $message }}</div>
+    @enderror
+
     @if (session('error'))
         <div class="cm-admin-alert cm-admin-alert--error">
             {{ session('error') }}
@@ -171,7 +175,7 @@
                                 <div class="cm-admin-actions">
 
                                     <a
-                                        href="{{ route('admin.sucursales.edit', (string) $sucursal->getKey()) }}"
+                                        href="{{ route('admin.sucursales.edit', \App\Services\IdentificadoresCatalogo::parametrosRuta($sucursal)) }}"
                                         class="cm-admin-btn cm-admin-btn--light cm-admin-btn--small"
                                     >
                                         Editar
@@ -179,11 +183,12 @@
 
                                     <form
                                         method="POST"
-                                        action="{{ route('admin.sucursales.estado', (string) $sucursal->getKey()) }}"
+                                        action="{{ route('admin.sucursales.estado', \App\Services\IdentificadoresCatalogo::parametrosRuta($sucursal) + $filtros + ['page' => $sucursales->currentPage()]) }}"
 
                                     >
                                         @csrf
                                         @method('PATCH')
+                                        <input type="hidden" name="activo" value="{{ $activa ? '0' : '1' }}">
 
                                         <button
                                             type="submit"

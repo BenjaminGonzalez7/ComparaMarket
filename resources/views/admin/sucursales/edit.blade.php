@@ -193,7 +193,7 @@
 
             <form
                 method="POST"
-                action="{{ route('admin.sucursales.update', (string) $sucursal->getKey()) }}"
+                action="{{ route('admin.sucursales.update', \App\Services\IdentificadoresCatalogo::parametrosRuta($sucursal)) }}"
             >
 
                 @csrf
