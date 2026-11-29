@@ -4,32 +4,16 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Producto;
+use App\Services\IdentificadoresCatalogo;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use MongoDB\BSON\ObjectId;
-use MongoDB\Operation\FindOneAndUpdate;
 
 class ProductoController extends Controller
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Buscar producto por identificador numérico u ObjectId
-    |--------------------------------------------------------------------------
-    */
+    public function __construct(private IdentificadoresCatalogo $identificadores) {}
 
-    private function buscarProducto($id): Producto
+    private function buscarProducto(string $id): Producto
     {
-        $id = (string) $id;
-
-        if (preg_match('/^[a-f0-9]{24}$/i', $id)) {
-            $productoId = new ObjectId($id);
-        } elseif (ctype_digit($id)) {
-            $productoId = (int) $id;
-        } else {
-            abort(404);
-        }
-
-        return Producto::where('_id', $productoId)->firstOrFail();
+        return $this->identificadores->buscar(new Producto, $id);
     }
 
     /*
@@ -46,6 +30,7 @@ class ProductoController extends Controller
     {
         $categorias = Producto::raw(function ($collection) {
             return $collection->aggregate([
+                ['$sort' => ['_id' => 1]],
                 [
                     '$project' => [
                         'categoria_id' => [
@@ -110,7 +95,6 @@ class ProductoController extends Controller
         }
 
         return [
-            'id' => (int) $categoria->_id,
             '_id' => (int) $categoria->_id,
             'nombre' => $categoria->nombre,
         ];
@@ -124,133 +108,9 @@ class ProductoController extends Controller
 
     private function generarIdCategoria(): int
     {
-        $categorias = $this->obtenerCategorias();
+        $mayor = (int) $this->obtenerCategorias()->max('_id');
 
-        $ultimoId = (int) $categorias->max(
-            fn ($categoria) => (int) $categoria->_id
-        );
-
-        $contadores = DB::connection('mongodb')
-            ->getDatabase()
-            ->selectCollection('contadores');
-
-        $contadores->updateOne(
-            ['_id' => 'categorias'],
-            [
-                '$max' => [
-                    'secuencia' => $ultimoId,
-                ],
-            ],
-            ['upsert' => true]
-        );
-
-        $contador = $contadores->findOneAndUpdate(
-            ['_id' => 'categorias'],
-            [
-                '$inc' => [
-                    'secuencia' => 1,
-                ],
-            ],
-            [
-                'returnDocument' =>
-                    FindOneAndUpdate::RETURN_DOCUMENT_AFTER,
-            ]
-        );
-
-        if ($contador === null || !isset($contador['secuencia'])) {
-            throw new \RuntimeException(
-                'No se pudo generar el identificador de la categoría.'
-            );
-        }
-
-        return (int) $contador['secuencia'];
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Generar ID numérico para productos nuevos
-    |--------------------------------------------------------------------------
-    |
-    | Se consulta el mayor ID numérico existente.
-    | Los ObjectId históricos no afectan la secuencia.
-    |
-    | El contador evita reutilizar identificadores anteriores.
-    |
-    */
-
-    private function generarIdProducto(): int
-    {
-        $mongo = DB::connection('mongodb')->getDatabase();
-
-        $productos = $mongo->selectCollection('productos');
-
-        $contadores = $mongo->selectCollection('contadores');
-
-        /*
-         * Buscar el mayor ID numérico existente.
-         */
-
-        $ultimoProducto = $productos->findOne(
-            [
-                '_id' => [
-                    '$type' => ['int', 'long'],
-                ],
-            ],
-            [
-                'sort' => [
-                    '_id' => -1,
-                ],
-                'projection' => [
-                    '_id' => 1,
-                ],
-            ]
-        );
-
-        $ultimoId = $ultimoProducto !== null
-            ? (int) $ultimoProducto['_id']
-            : 0;
-
-        /*
-         * Inicializar o sincronizar el contador.
-         *
-         * Si ya existe con un valor mayor,
-         * no se reduce su secuencia.
-         */
-
-        $contadores->updateOne(
-            ['_id' => 'productos'],
-            [
-                '$max' => [
-                    'secuencia' => $ultimoId,
-                ],
-            ],
-            ['upsert' => true]
-        );
-
-        /*
-         * Incrementar el contador de manera atómica.
-         */
-
-        $contador = $contadores->findOneAndUpdate(
-            ['_id' => 'productos'],
-            [
-                '$inc' => [
-                    'secuencia' => 1,
-                ],
-            ],
-            [
-                'returnDocument' =>
-                    FindOneAndUpdate::RETURN_DOCUMENT_AFTER,
-            ]
-        );
-
-        if ($contador === null || !isset($contador['secuencia'])) {
-            throw new \RuntimeException(
-                'No se pudo generar el identificador del producto.'
-            );
-        }
-
-        return (int) $contador['secuencia'];
+        return $this->identificadores->siguiente('categorias', $mayor);
     }
 
     /*
@@ -382,7 +242,6 @@ class ProductoController extends Controller
             $nuevoIdCategoria = $this->generarIdCategoria();
 
             $categoriaProducto = [
-                'id' => $nuevoIdCategoria,
                 '_id' => $nuevoIdCategoria,
                 'nombre' => $nombreCategoria,
             ];
@@ -416,7 +275,7 @@ class ProductoController extends Controller
          * Generar el siguiente ID numérico del producto.
          */
 
-        $nuevoProductoId = $this->generarIdProducto();
+        $nuevoProductoId = $this->identificadores->siguiente('productos');
 
         /*
          * Crear producto usando el ID generado.
@@ -504,7 +363,7 @@ class ProductoController extends Controller
             'codigo_barra',
             $datos['codigo_barra']
         )
-            ->where('_id', '!=', $producto->getKey())
+            ->whereRaw(['_id' => ['$ne' => IdentificadoresCatalogo::original($producto)]])
             ->first();
 
         if ($otroProducto) {
@@ -537,7 +396,7 @@ class ProductoController extends Controller
          * Guardar cambios.
          */
 
-        $producto->update([
+        Producto::whereRaw(['_id' => IdentificadoresCatalogo::original($producto)])->update([
             'codigo_barra' => $datos['codigo_barra'],
             'nombre' => $datos['nombre'],
             'marca' => $datos['marca'] ?? null,
@@ -565,7 +424,7 @@ class ProductoController extends Controller
 
         $producto->activo = !$producto->activo;
 
-        $producto->save();
+        Producto::whereRaw(['_id' => IdentificadoresCatalogo::original($producto)])->update(['activo' => $producto->activo]);
 
         $mensaje = $producto->activo
             ? 'Producto activado correctamente.'

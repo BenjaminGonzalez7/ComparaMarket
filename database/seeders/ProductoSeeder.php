@@ -2,52 +2,53 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\Producto;
-use App\Models\Categoria;
+use App\Services\IdentificadoresCatalogo;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use MongoDB\BSON\Int64;
 
 class ProductoSeeder extends Seeder
 {
-    public function run(): void
+    public static function datos(): array
     {
-        $lacteos = Categoria::where('nombre', 'Lacteos')->first();
-        $bebidas = Categoria::where('nombre', 'Bebidas')->first();
-        $snacks = Categoria::where('nombre', 'Snacks')->first();
-        $abarrotes = Categoria::where('nombre', 'Abarrotes')->first();
+        return json_decode(file_get_contents(database_path('mongodb/productos.json')), true, flags: JSON_THROW_ON_ERROR);
+    }
 
-        Producto::insert([
-            [
-                'codigo_barra' => '780000000001',
-                'nombre' => 'Leche Entera 1L',
-                'marca' => 'Colun',
-                'descripcion' => 'Leche entera larga vida',
-                'activo' => true,
-                'id_categoria' => $lacteos->id_categoria,
-            ],
-            [
-                'codigo_barra' => '780000000002',
-                'nombre' => 'Bebida Cola 1.5L',
-                'marca' => 'Coca Cola',
-                'descripcion' => 'Bebida gaseosa',
-                'activo' => true,
-                'id_categoria' => $bebidas->id_categoria,
-            ],
-            [
-                'codigo_barra' => '780000000003',
-                'nombre' => 'Papas Fritas 150g',
-                'marca' => 'Lays',
-                'descripcion' => 'Snack salado',
-                'activo' => true,
-                'id_categoria' => $snacks->id_categoria,
-            ],
-            [
-                'codigo_barra' => '780000000004',
-                'nombre' => 'Arroz 1kg',
-                'marca' => 'Miraflores',
-                'descripcion' => 'Arroz blanco',
-                'activo' => true,
-                'id_categoria' => $abarrotes->id_categoria,
-            ],
-        ]);
+    public function run(IdentificadoresCatalogo $identificadores): void
+    {
+        $categorias = [];
+        $mayorCategoria = 0;
+        $existentes = DB::connection('mongodb')->getCollection('productos')
+            ->find(['categoria' => ['$exists' => true]], ['projection' => ['categoria' => 1], 'sort' => ['_id' => 1]]);
+        foreach ($existentes as $existente) {
+            $categoria = $existente['categoria'];
+            $id = data_get($categoria, '_id') ?? data_get($categoria, 'id');
+            $nombre = data_get($categoria, 'nombre');
+            if ((! is_int($id) && ! ($id instanceof Int64)) || ! is_string($nombre)) {
+                continue;
+            }
+
+            $id = (int) (string) $id;
+            $mayorCategoria = max($mayorCategoria, $id);
+            $categorias[mb_strtolower(trim($nombre))] ??= ['_id' => $id, 'nombre' => $nombre];
+        }
+
+        foreach (self::datos() as $producto) {
+            if (Producto::where('codigo_barra', $producto['codigo_barra'])->exists()) {
+                continue;
+            }
+
+            $nombre = $producto['categoria']['nombre'];
+            $clave = mb_strtolower(trim($nombre));
+            if (! isset($categorias[$clave])) {
+                $mayorCategoria = $identificadores->siguiente('categorias', $mayorCategoria);
+                $categorias[$clave] = ['_id' => $mayorCategoria, 'nombre' => $nombre];
+            }
+
+            $producto['categoria'] = $categorias[$clave];
+            $producto['_id'] = $identificadores->siguiente('productos');
+            Producto::create($producto);
+        }
     }
 }

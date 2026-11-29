@@ -4,60 +4,18 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Sucursal;
+use App\Services\CadenasSupermercado;
+use App\Services\IdentificadoresCatalogo;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use MongoDB\Operation\FindOneAndUpdate;
 
 class SucursalController extends Controller
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Catálogo de cadenas de supermercados
-    |--------------------------------------------------------------------------
-    |
-    | Se utilizarán identificadores fijos para
-    | mantener una estructura consistente.
-    |
-    */
-    private const CADENAS = [
-        1 => 'Líder',
-        2 => 'Jumbo',
-        3 => 'Santa Isabel',
-    ];
+    public function __construct(private IdentificadoresCatalogo $identificadores) {}
 
-    /*
-    |--------------------------------------------------------------------------
-    | Buscar una sucursal por su identificador
-    |--------------------------------------------------------------------------
-    */
-    private function buscarSucursal($id)
+    private function buscarSucursal(string $id): Sucursal
     {
-        if (ctype_digit((string) $id)) {
-            $sucursal = Sucursal::where(
-                '_id',
-                (int) $id
-            )->first();
-
-            if ($sucursal) {
-                return $sucursal;
-            }
-        }
-
-        return Sucursal::findOrFail($id);
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Obtener los datos de la cadena seleccionada
-    |--------------------------------------------------------------------------
-    */
-    private function obtenerCadena(int $id): array
-    {
-        return [
-            '_id' => $id,
-            'nombre' => self::CADENAS[$id],
-        ];
+        return $this->identificadores->buscar(new Sucursal, $id);
     }
 
     /*
@@ -82,7 +40,7 @@ class SucursalController extends Controller
     public function create()
     {
         return view('admin.sucursales.create', [
-            'cadenas' => self::CADENAS,
+            'cadenas' => CadenasSupermercado::OPCIONES,
         ]);
     }
 
@@ -112,7 +70,7 @@ class SucursalController extends Controller
             'cadena_id' => [
                 'required',
                 'integer',
-                Rule::in(array_keys(self::CADENAS)),
+                Rule::in(array_keys(CadenasSupermercado::OPCIONES)),
             ],
         ]);
 
@@ -123,29 +81,9 @@ class SucursalController extends Controller
         $cadenaId = (int) $datos['cadena_id'];
         unset($datos['cadena_id']);
 
-        $datos['cadena'] = $this->obtenerCadena($cadenaId);
+        $datos['cadena'] = CadenasSupermercado::documento($cadenaId);
 
-        /*
-         * Generación atómica del ID numérico.
-         */
-        $contador = DB::connection('mongodb')
-            ->getCollection('contadores')
-            ->findOneAndUpdate(
-                ['_id' => 'sucursales'],
-                ['$inc' => ['secuencia' => 1]],
-                [
-                    'returnDocument' =>
-                        FindOneAndUpdate::RETURN_DOCUMENT_AFTER,
-                ]
-            );
-
-        if ($contador === null) {
-            throw new \RuntimeException(
-                'No existe el contador de sucursales.'
-            );
-        }
-
-        $datos['_id'] = (int) $contador['secuencia'];
+        $datos['_id'] = $this->identificadores->siguiente('sucursales');
         $datos['activo'] = true;
 
         Sucursal::create($datos);
@@ -166,7 +104,7 @@ class SucursalController extends Controller
 
         return view('admin.sucursales.edit', [
             'sucursal' => $sucursal,
-            'cadenas' => self::CADENAS,
+            'cadenas' => CadenasSupermercado::OPCIONES,
         ]);
     }
 
@@ -198,16 +136,16 @@ class SucursalController extends Controller
             'cadena_id' => [
                 'required',
                 'integer',
-                Rule::in(array_keys(self::CADENAS)),
+                Rule::in(array_keys(CadenasSupermercado::OPCIONES)),
             ],
         ]);
 
         $cadenaId = (int) $datos['cadena_id'];
         unset($datos['cadena_id']);
 
-        $datos['cadena'] = $this->obtenerCadena($cadenaId);
+        $datos['cadena'] = CadenasSupermercado::documento($cadenaId);
 
-        $sucursal->update($datos);
+        Sucursal::whereRaw(['_id' => IdentificadoresCatalogo::original($sucursal)])->update($datos);
 
         return redirect()
             ->route('admin.sucursales.index')
@@ -224,7 +162,7 @@ class SucursalController extends Controller
         $sucursal = $this->buscarSucursal($id);
 
         $sucursal->activo = !$sucursal->activo;
-        $sucursal->save();
+        Sucursal::whereRaw(['_id' => IdentificadoresCatalogo::original($sucursal)])->update(['activo' => $sucursal->activo]);
 
         $mensaje = $sucursal->activo
             ? 'Sucursal activada correctamente.'
