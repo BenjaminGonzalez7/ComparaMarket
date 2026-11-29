@@ -51,6 +51,7 @@ class Producto extends Model
         'descripcion',
         'activo',
         'categoria',
+        'imagen_clave',
     ];
 
     /*

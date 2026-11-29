@@ -1042,22 +1042,24 @@
 
                 <div class="pd-product-icon">
 
-                    <svg width="58" height="58"
-                         viewBox="0 0 24 24"
-                         fill="none"
-                         stroke="currentColor"
-                         stroke-width="1.5"
-                         aria-hidden="true">
+                    <x-imagen-producto :producto="$producto" carga="eager">
+                        <svg width="58" height="58"
+                             viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.5"
+                             aria-hidden="true">
 
-                        <path stroke-linecap="round"
-                              stroke-linejoin="round"
-                              d="M6 8h12l1 12H5L6 8Z"/>
+                            <path stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                  d="M6 8h12l1 12H5L6 8Z"/>
 
-                        <path stroke-linecap="round"
-                              stroke-linejoin="round"
-                              d="M9 8V6a3 3 0 0 1 6 0v2"/>
+                            <path stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                  d="M9 8V6a3 3 0 0 1 6 0v2"/>
 
-                    </svg>
+                        </svg>
+                    </x-imagen-producto>
 
                 </div>
 

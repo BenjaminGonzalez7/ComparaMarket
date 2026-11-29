@@ -525,3 +525,14 @@ El registro de precios requiere una topología MongoDB con transacciones. Una in
 Los listados web ordenan por nombre e ID. El historial ordena por fecha, precisión submilisegundo cuando está disponible e ID. Los enlaces conservan los filtros. La paginación usa desplazamiento y cada página consulta los datos disponibles en ese momento. Si entre dos consultas se inserta, elimina o reordena un registro antes del desplazamiento, una fila puede repetirse o quedar fuera de la navegación. Volver a la primera página refresca la secuencia con los datos actuales.
 
 El historial calcula los totales y extremos sobre todo el período filtrado. El gráfico muestra hasta los 120 reportes más recientes.
+
+## Fotografías de productos con Cloudflare R2
+
+1. Crea un bucket dedicado a fotografías públicas. Genera credenciales S3 con permisos de objetos limitados a ese bucket. Copia el endpoint S3 indicado por Cloudflare.
+2. Configura una URL pública HTTPS para el bucket y úsala como `R2_URL`. Para producción, usa un dominio personalizado. La URL `r2.dev` solo se recomienda para una demostración de desarrollo. El endpoint S3 autenticado se configura por separado en `R2_ENDPOINT`.
+3. En **Environment** del servicio de Render, configura `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_ENDPOINT`, `R2_REGION=auto` y `R2_URL`. Mantén las credenciales fuera de Git. Conserva `FILESYSTEM_DISK=local` y las conexiones existentes a SQL y MongoDB.
+4. Reconstruye el despliegue con el nuevo `composer.lock`. Verifica que PHP admita archivos de 2 MiB y que `post_max_size` permita el archivo más los demás campos del formulario.
+
+El panel permite adjuntar JPEG, PNG o WebP de hasta 2 MiB. MongoDB guarda la clave del objeto en `imagen_clave`. Las ediciones sin archivo conservan la foto. Los reemplazos suben un objeto nuevo y conservan el anterior. Desactivar un producto oculta su ficha, pero una URL pública ya conocida puede seguir sirviendo el objeto. La limpieza de fotos sin referencias queda para una revisión explícita.
+
+Para el video, sube una foto a un producto de demostración desde el panel en Render. Muestra la foto en el catálogo y la ficha, y comprueba en R2 que la misma clave `productos/…` existe en el bucket. Mantén fuera de la grabación las pantallas de credenciales. Las pruebas locales usan almacenamiento simulado y el replica set temporal del repositorio.

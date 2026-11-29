@@ -261,6 +261,7 @@
 
             <form
                 method="POST"
+                enctype="multipart/form-data"
                 action="{{ route('admin.productos.store') }}"
             >
 
@@ -445,6 +446,18 @@
 
                         </div>
 
+                    </div>
+
+                    <div class="cm-admin-form-field cm-admin-form-field--full">
+                        <label for="imagen" class="cm-admin-form-label">Fotografía del producto</label>
+                        <input type="file" name="imagen" id="imagen" class="cm-admin-form-control"
+                            accept="image/jpeg,image/png,image/webp" aria-describedby="imagen-ayuda">
+                        <p id="imagen-ayuda" class="cm-admin-form-help">
+                            Opcional. JPEG, PNG o WebP, hasta 2 MiB.
+                        </p>
+                        @error('imagen')
+                            <p class="cm-admin-form-help" role="alert">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     {{-- Descripción --}}

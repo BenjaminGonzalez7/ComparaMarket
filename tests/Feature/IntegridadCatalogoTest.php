@@ -16,7 +16,11 @@ test('el alta de sucursal corrige su contador y preserva los IDs históricos', f
     $mongo = DB::connection('mongodb')->getDatabase();
     $sucursales = $mongo->selectCollection('sucursales');
     $contadores = $mongo->selectCollection('contadores');
-    $base = 2_000_000_000;
+    $ultimo = $sucursales->findOne(
+        ['_id' => ['$type' => ['int', 'long']]],
+        ['sort' => ['_id' => -1], 'projection' => ['_id' => 1]],
+    );
+    $base = max(2_000_000_000, (int) (string) ($ultimo['_id'] ?? 0)) + 10;
     $sucursales->insertMany([
         ['_id' => $base, 'nombre' => 'Sucursal numérica histórica', 'activo' => true],
         ['_id' => (string) ($base + 1), 'nombre' => 'Sucursal de cadena numérica', 'activo' => true],

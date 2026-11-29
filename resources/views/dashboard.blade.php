@@ -340,9 +340,11 @@
 
                                     <div class="flex h-16 w-16 items-center justify-center rounded-2xl border border-[#E1E9E2] bg-white shadow-sm">
 
-                                        <x-icons.shopping-bag
-                                            class="h-10 w-10 text-[#0F8A4B]"
-                                        />
+                                        <x-imagen-producto :producto="$producto">
+                                            <x-icons.shopping-bag
+                                                class="h-10 w-10 text-[#0F8A4B]"
+                                            />
+                                        </x-imagen-producto>
 
                                     </div>
 

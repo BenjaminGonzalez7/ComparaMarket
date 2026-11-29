@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Producto;
 use App\Services\IdentificadoresCatalogo;
+use App\Services\ImagenProducto;
 use App\Services\ListadoCatalogo;
 use Illuminate\Http\Request;
 
@@ -157,6 +158,7 @@ class ProductoController extends Controller
     public function store(Request $request)
     {
         $datos = $request->validate([
+            'imagen' => ImagenProducto::reglas(),
             'codigo_barra' => [
                 'required',
                 'string',
@@ -291,6 +293,8 @@ class ProductoController extends Controller
          * genere automáticamente un ObjectId.
          */
 
+        $imagen = isset($datos['imagen']) ? ['imagen_clave' => ImagenProducto::subir($datos['imagen'])] : [];
+
         Producto::create([
             '_id' => $nuevoProductoId,
             'codigo_barra' => $datos['codigo_barra'],
@@ -299,6 +303,7 @@ class ProductoController extends Controller
             'descripcion' => $datos['descripcion'] ?? null,
             'activo' => true,
             'categoria' => $categoriaProducto,
+            ...$imagen,
         ]);
 
         return redirect()
@@ -336,6 +341,7 @@ class ProductoController extends Controller
         $producto = $this->buscarProducto($request, $id);
 
         $datos = $request->validate([
+            'imagen' => ImagenProducto::reglas(),
             'codigo_barra' => [
                 'required',
                 'string',
@@ -403,12 +409,15 @@ class ProductoController extends Controller
          * Guardar cambios.
          */
 
+        $imagen = isset($datos['imagen']) ? ['imagen_clave' => ImagenProducto::subir($datos['imagen'])] : [];
+
         Producto::whereRaw(['_id' => IdentificadoresCatalogo::original($producto)])->update([
             'codigo_barra' => $datos['codigo_barra'],
             'nombre' => $datos['nombre'],
             'marca' => $datos['marca'] ?? null,
             'descripcion' => $datos['descripcion'] ?? null,
             'categoria' => $categoriaProducto,
+            ...$imagen,
         ]);
 
         return redirect()
