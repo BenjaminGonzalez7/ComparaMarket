@@ -1081,12 +1081,6 @@
 
             </nav>
 
-            <span class="cm-nav-note">
-
-                Compara antes de comprar
-
-            </span>
-
             {{-- ====================================
 
                  USUARIO AUTENTICADO
