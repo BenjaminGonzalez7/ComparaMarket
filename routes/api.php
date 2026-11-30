@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\Api\AuthSqlController;
+use App\Http\Controllers\Admin\SucursalController as AdminSucursalController;
 use App\Http\Controllers\Api\ProductoController;
 use App\Http\Controllers\Api\SucursalController;
+use App\Http\Controllers\Api\UsuarioSqlController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -29,6 +31,13 @@ Route::middleware('throttle:60,1')->group(function () {
     Route::get('/sucursales', [SucursalController::class, 'index'])
         ->name('api.sucursales.index');
 
+});
+
+Route::prefix('admin/sucursales')->middleware(['web', 'auth', 'admin', 'throttle:60,1'])->group(function () {
+    Route::post('/', [AdminSucursalController::class, 'store'])->name('api.admin.sucursales.store');
+    Route::get('/{id}', [AdminSucursalController::class, 'show'])->name('api.admin.sucursales.show');
+    Route::put('/{id}', [AdminSucursalController::class, 'update'])->name('api.admin.sucursales.update');
+    Route::delete('/{id}', [AdminSucursalController::class, 'destroy'])->name('api.admin.sucursales.destroy');
 });
 
 /*
@@ -80,3 +89,9 @@ Route::middleware(['jwt.sql', 'throttle:60,1'])
         })->name('api.auth.sql.me');
 
     });
+
+Route::prefix('sql')->middleware(['jwt.sql:administrador', 'throttle:60,1'])->group(function () {
+    Route::resource('usuarios', UsuarioSqlController::class)
+        ->parameters(['usuarios' => 'id'])
+        ->only(['index', 'store', 'show', 'update', 'destroy']);
+});

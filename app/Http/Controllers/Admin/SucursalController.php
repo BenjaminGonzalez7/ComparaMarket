@@ -19,6 +19,31 @@ class SucursalController extends Controller
         return $this->identificadores->buscar(new Sucursal, $id, $request->query('tipo_id'));
     }
 
+    public function show(Request $request, string $id)
+    {
+        return response()->json(['data' => $this->datosApi($this->buscarSucursal($request, $id))]);
+    }
+
+    public function destroy(Request $request, string $id)
+    {
+        $sucursal = $this->buscarSucursal($request, $id);
+        $this->establecerEstado($sucursal, false);
+
+        return response()->noContent();
+    }
+
+    private function datosApi(Sucursal $sucursal): array
+    {
+        return IdentificadoresCatalogo::parametrosRuta($sucursal) + $sucursal->only([
+            'nombre', 'direccion', 'comuna', 'cadena', 'activo',
+        ]);
+    }
+
+    private function establecerEstado(Sucursal $sucursal, bool $activo): void
+    {
+        Sucursal::whereRaw(['_id' => IdentificadoresCatalogo::original($sucursal)])->update(['activo' => $activo]);
+    }
+
     /*
     |--------------------------------------------------------------------------
     | Listado administrativo de sucursales
@@ -93,7 +118,13 @@ class SucursalController extends Controller
         $datos['_id'] = $this->identificadores->siguiente('sucursales');
         $datos['activo'] = true;
 
-        Sucursal::create($datos);
+        $sucursal = Sucursal::create($datos);
+
+        if ($request->routeIs('api.admin.sucursales.*')) {
+            $ubicacion = route('api.admin.sucursales.show', IdentificadoresCatalogo::parametrosRuta($sucursal));
+
+            return response()->json(['data' => $this->datosApi($sucursal)], 201, ['Location' => $ubicacion]);
+        }
 
         return redirect()
             ->route('admin.sucursales.index')
@@ -154,6 +185,10 @@ class SucursalController extends Controller
 
         Sucursal::whereRaw(['_id' => IdentificadoresCatalogo::original($sucursal)])->update($datos);
 
+        if ($request->routeIs('api.admin.sucursales.*')) {
+            return $this->show($request, $id);
+        }
+
         return redirect()
             ->route('admin.sucursales.index')
             ->with('success', 'Sucursal actualizada correctamente.');
@@ -173,7 +208,7 @@ class SucursalController extends Controller
         $filtros = ListadoCatalogo::filtros($request, admin: true);
         $pagina = $request->validate(['page' => ['sometimes', 'integer', 'min:1']]);
 
-        Sucursal::whereRaw(['_id' => IdentificadoresCatalogo::original($sucursal)])->update(['activo' => $activo]);
+        $this->establecerEstado($sucursal, $activo);
 
         $mensaje = $activo
             ? 'Sucursal activada correctamente.'

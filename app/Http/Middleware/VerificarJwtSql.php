@@ -14,7 +14,7 @@ class VerificarJwtSql
     /**
      * Verificar JWT y comprobar el usuario en SQL.
      */
-    public function handle(Request $request, Closure $next): Response
+    public function handle(Request $request, Closure $next, ?string $rolRequerido = null): Response
     {
         // Obtener la clave privada configurada.
         $secreto = config('jwt.secret');
@@ -83,6 +83,10 @@ class VerificarJwtSql
             return response()->json([
                 'message' => 'Usuario sin rol autorizado.',
             ], 403);
+        }
+
+        if ($rolRequerido !== null && $usuario->rol->nombre !== $rolRequerido) {
+            return response()->json(['message' => 'No tienes permisos para esta operación.'], 403);
         }
 
         // Compartir el usuario SQL con la ruta protegida.

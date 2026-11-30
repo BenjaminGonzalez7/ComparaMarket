@@ -383,6 +383,32 @@ Configura `JWT_SECRET` con un secreto independiente de `APP_KEY`, generado con 3
    Esto crea `rol`, `usuario` y el registro de migraciones en PostgreSQL. El Dockerfile no ejecuta migraciones al iniciar. Usa siempre la conexión y la ruta explícitas para este procedimiento.
 3. Cuando se autorice crear una cuenta SQL de demostración, crea el rol `usuario` si falta y asígnalo a la cuenta. Introduce una contraseña generada mediante entrada oculta y guarda únicamente su hash mediante `Hash::make()`. Desde un cliente HTTPS fuera del navegador, envía `correo` y `contrasena` a `POST /api/auth/sql/login`, retén el JWT en memoria y úsalo en el encabezado `Authorization: Bearer …` de `GET /api/auth/sql/me`. Comprueba `200` con la sesión SQL válida y `401` sin JWT o con un JWT inválido. Para la grabación, muestra solo los estados HTTP y la respuesta de `/me` sin datos de identificación. Al terminar borra los secretos del entorno local y retira el acceso externo añadido para la operación.
 
+## Entrega 3: API REST y demostración
+
+MongoDB conserva el catálogo, el historial y las cuentas web. PostgreSQL, mediante `pgsql_auth`, contiene `rol` y `usuario`, relacionados por `usuario.id_rol`. El JWT SQL y la sesión web corresponden a identidades independientes. Cloudinary almacena las imágenes y MongoDB conserva su referencia.
+
+| Base | Método y ruta | Permiso y resultado |
+| --- | --- | --- |
+| MongoDB | `GET /api/productos`, `GET /api/productos/{id}`, `GET /api/sucursales` | Consulta pública de catálogo y sucursales activas, `200` |
+| MongoDB | `POST /api/admin/sucursales` | Sesión de administrador web y CSRF, `201` con `Location` |
+| MongoDB | `GET /api/admin/sucursales/{id}` | Sesión de administrador web, `200` incluso si está inactiva |
+| MongoDB | `PUT /api/admin/sucursales/{id}` | Sesión de administrador web y CSRF, `200` |
+| MongoDB | `DELETE /api/admin/sucursales/{id}` | Sesión de administrador web y CSRF, `204`. Establece `activo=false`, conserva documento e historial |
+| PostgreSQL | `POST /api/auth/sql/login` | `correo` y `contrasena` en JSON sobre HTTPS. Devuelve `200` y JWT Bearer |
+| PostgreSQL | `GET /api/auth/sql/me` | JWT válido, `200`. Sin JWT, `401` |
+| PostgreSQL | `GET /api/sql/usuarios`, `GET /api/sql/usuarios/{id}` | JWT de administrador SQL, `200`. La colección admite `page` |
+| PostgreSQL | `POST /api/sql/usuarios` | JWT de administrador SQL, `201` con `Location` |
+| PostgreSQL | `PUT` o `PATCH /api/sql/usuarios/{id}` | JWT de administrador SQL, `200` |
+| PostgreSQL | `DELETE /api/sql/usuarios/{id}` | JWT de administrador SQL, `204`. Elimina la cuenta SQL estándar |
+
+Para el CRUD MongoDB usa `nombre`, `direccion`, `comuna` y `cadena_id` (entero de las opciones del formulario) en altas y ediciones. La API administra el ID y el estado. Usa la URL `Location` del alta como referencia. Para documentos históricos con IDs ambiguos indica `tipo_id=entero`, `oid` o `texto` según corresponda. Para las escrituras usa un cliente del mismo origen con la sesión y el token CSRF del panel. Envía `Accept: application/json`. Un invitado recibe `401` con una sesión de petición válida para CSRF y un usuario sin permiso recibe `403`. Una escritura sin CSRF válido puede recibir `419` antes de la autorización.
+
+Para el alta SQL envía `correo`, `contrasena` y `contrasena_confirmation`. En la edición puedes actualizar el correo o cambiar la contraseña con su confirmación. La contraseña admite entre 12 caracteres y 72 bytes, y se guarda con `Hash::make()`. El rol se asigna en el servidor. El CRUD solo opera sobre cuentas de rol `usuario`. El rol `administrador` y su cuenta SQL se provisionan de forma explícita, fuera de estos endpoints, mediante `Rol` y `UsuarioSql` en `pgsql_auth` y `Hash::make()` como en el procedimiento anterior. Usa un administrador ficticio y separado de la cuenta que vas a eliminar en la demostración.
+
+Las respuestas del CRUD omiten contraseñas, hashes y JWT. El cliente de demostración SQL debe procesar el token en memoria fuera del navegador y enviar el encabezado Bearer por HTTPS. Las rutas devuelven `404` si el recurso falta o queda fuera del ámbito administrable, `422` para datos inválidos o correos duplicados y `429` al superar el límite de solicitudes. Las consultas SQL de estos endpoints usan Eloquent y parámetros vinculados. Confirma con el profesor si «consultas SQL enmascaradas» se refiere a parametrización, enmascaramiento de columnas, vistas o algún otro mecanismo específico.
+
+Para la grabación, muestra el catálogo, comparación e historial, una subida a Cloudinary, el CRUD de una sucursal ficticia y su desaparición del listado público, y el CRUD de una cuenta SQL ficticia con una validación fallida. Muestra el inicio JWT seguido de `/me` con `200` y sin token con `401`, sin imprimir los cuerpos sensibles. Completa la evidencia con los commits publicados por integrante y un ensayo del video antes de la entrega. El procedimiento de pruebas más abajo utiliza MongoDB local y SQLite en memoria, con PostgreSQL real reservado para validación en una instancia desechable.
+
 ## Autenticación y roles
 
 Laravel Fortify gestiona la autenticación.

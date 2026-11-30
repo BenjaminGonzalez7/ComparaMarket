@@ -25,6 +25,7 @@ test('el alta de sucursal corrige su contador y preserva los IDs históricos', f
         ['_id' => $base, 'nombre' => 'Sucursal numérica histórica', 'activo' => true],
         ['_id' => (string) ($base + 1), 'nombre' => 'Sucursal de cadena numérica', 'activo' => true],
     ]);
+    $contadores->deleteOne(['_id' => 'sucursales']);
     expect($contadores->findOne(['_id' => 'sucursales']))->toBeNull();
 
     $this->actingAs(User::factory()->create(['rol' => ['nombre' => 'administrador']]));
